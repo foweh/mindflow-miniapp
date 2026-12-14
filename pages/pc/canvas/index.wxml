@@ -14,27 +14,67 @@
           bindconfirm="commitTitle"
         />
         <text wx:else class="title-text">{{title}}</text>
-        <text class="saved">已保存 · 刚刚</text>
+        <view class="saved-row">
+          <text class="saved-dot"></text>
+          <text class="saved">已保存 · 自动保存</text>
+        </view>
       </view>
     </view>
 
-    <view class="doc-tools">
-      <button class="tool-pill on">选择</button>
-      <button class="tool-pill">手形</button>
-      <view class="tool-sep"></view>
-      <button class="tool-pill">↶</button>
-      <button class="tool-pill">↷</button>
-      <view class="tool-sep"></view>
-      <button class="tool-pill">适应画布</button>
+    <view class="doc-center">
+      <view class="tool-group">
+        <button class="tool-pill {{toolMode === 'select' ? 'on' : ''}}" data-mode="select" bindtap="setTool">
+          <text class="tool-ico">↖</text>
+          <text>选择</text>
+          <text class="key">V</text>
+        </button>
+        <button class="tool-pill {{toolMode === 'hand' ? 'on' : ''}}" data-mode="hand" bindtap="setTool">
+          <text class="tool-ico">✋</text>
+          <text>手形</text>
+          <text class="key">H</text>
+        </button>
+      </view>
+      <view class="tool-divider"></view>
+      <button class="icon-pill {{canUndo ? '' : 'disabled'}}" bindtap="undo">↶</button>
+      <button class="icon-pill {{canRedo ? '' : 'disabled'}}" bindtap="redo">↷</button>
+      <view class="tool-divider"></view>
+      <button class="text-pill" bindtap="fitCanvas">适应画布</button>
+      <view class="insert-wrap">
+        <button class="text-pill strong" bindtap="toggleInsert">＋ 插入</button>
+        <view wx:if="{{insertOpen}}" class="insert-menu">
+          <view class="menu-item" bindtap="addChild">
+            <text class="menu-ico">＋</text>
+            <text>子主题</text>
+            <text class="menu-key">Tab</text>
+          </view>
+          <view class="menu-item" bindtap="addSibling">
+            <text class="menu-ico">↵</text>
+            <text>同级主题</text>
+            <text class="menu-key">Enter</text>
+          </view>
+          <view class="menu-item" bindtap="focusNote">
+            <text class="menu-ico">✎</text>
+            <text>备注</text>
+            <text class="menu-key">N</text>
+          </view>
+          <view class="menu-line"></view>
+          <view class="menu-item danger" bindtap="deleteActive">
+            <text class="menu-ico">×</text>
+            <text>删除当前节点</text>
+            <text class="menu-key">Del</text>
+          </view>
+        </view>
+      </view>
     </view>
 
     <view class="doc-right">
-      <view class="collab-pill">
+      <view class="collab-pill" bindtap="joinRoom">
         <view class="collab-dot"></view>
-        <text>协作 2 人</text>
+        <text>协作 {{collabPeers}} 人</text>
       </view>
       <button class="ghost-btn" bindtap="share">分享</button>
-      <button class="primary-btn" bindtap="share">导出</button>
+      <button class="primary-btn" bindtap="exportMap">导出</button>
+      <button class="more-btn" bindtap="showMore">···</button>
       <view class="avatar">热</view>
     </view>
   </view>
@@ -42,30 +82,62 @@
   <view class="workspace">
     <view class="outline-panel">
       <view class="panel-head">
-        <text>大纲</text>
-        <text class="panel-plus">＋</text>
+        <view class="panel-title">
+          <text class="panel-kicker">OUTLINE</text>
+          <text class="panel-name">大纲</text>
+        </view>
+        <view class="panel-tools">
+          <text class="panel-icon" bindtap="expandAll">⌄</text>
+          <text class="panel-icon add" bindtap="addChild">＋</text>
+        </view>
       </view>
-      <scroll-view class="outline-list" scroll-y>
+
+      <view class="outline-search">
+        <text class="search-ico">⌕</text>
+        <input
+          class="outline-search-input"
+          value="{{outlineQuery}}"
+          placeholder="搜索节点"
+          bindinput="onOutlineSearch"
+        />
+        <text wx:if="{{outlineQuery}}" class="search-clear" catchtap="clearOutlineSearch">×</text>
+      </view>
+
+      <scroll-view class="outline-list" scroll-y enhanced show-scrollbar="{{false}}">
         <view
           class="outline-item level-{{item.level}} {{activeId === item.id ? 'on' : ''}}"
-          wx:for="{{outline}}"
+          wx:for="{{outlineRows}}"
           wx:key="id"
+          style="padding-left: {{10 + item.level * 14}}px"
           data-id="{{item.id}}"
           bindtap="selectOutline"
         >
-          <text class="outline-dot"></text>
+          <view
+            class="tree-toggle {{item.hasChildren ? '' : 'hidden'}}"
+            data-id="{{item.id}}"
+            catchtap="toggleCollapse"
+          >{{item.collapsed ? '›' : '⌄'}}</view>
+          <view class="tree-dot {{item.kind}}"></view>
           <text class="outline-text">{{item.text}}</text>
+          <text wx:if="{{item.count}}" class="outline-count">{{item.count}}</text>
+        </view>
+
+        <view wx:if="{{outlineRows.length === 0}}" class="outline-empty">
+          <text class="empty-ico">⌕</text>
+          <text class="empty-title">没有匹配节点</text>
+          <text class="empty-sub">换个关键词试试</text>
         </view>
       </scroll-view>
+
       <view class="outline-foot">
-        <text>节点 12</text>
-        <text>字数 68</text>
+        <text>{{nodeCount}} 个节点</text>
+        <text>{{wordCount}} 字</text>
       </view>
     </view>
 
     <view class="center-panel">
       <view class="canvas-bar">
-        <view class="style-tabs">
+        <scroll-view class="style-tabs" scroll-x enhanced show-scrollbar="{{false}}">
           <view
             class="style-tab {{activeStyle === item.key ? 'on' : ''}}"
             wx:for="{{styles}}"
@@ -76,120 +148,346 @@
             <view class="style-dot" style="background: {{item.color}}"></view>
             <text>{{item.name}}</text>
           </view>
-        </view>
+        </scroll-view>
         <view class="canvas-actions">
-          <button class="mini-btn" bindtap="addNode">＋ 节点</button>
-          <button class="mini-btn" bindtap="aiExpand">{{aiBusy ? '扩写中…' : '✦ AI 扩写'}}</button>
+          <button class="mini-btn" bindtap="addChild">＋ 子主题</button>
+          <button class="mini-btn" bindtap="addSibling">＋ 同级</button>
+          <button class="mini-btn ai" bindtap="aiExpand">{{aiBusy ? '扩写中…' : '✦ AI 扩写'}}</button>
         </view>
       </view>
 
-      <view class="stage">
+      <view
+        class="stage {{toolMode === 'hand' ? 'hand' : ''}}"
+        bindtouchstart="onStageTouchStart"
+        bindtouchmove="onStageTouchMove"
+        bindtouchend="onStageTouchEnd"
+        bindtouchcancel="onStageTouchEnd"
+        bindmousedown="onStageMouseDown"
+        bindmousemove="onStageMouseMove"
+        bindmouseup="onStageMouseUp"
+        bindmouseleave="onStageMouseUp"
+        bindwheel="onStageWheel"
+        bindmousewheel="onStageWheel"
+        catchtap="onStageTap"
+      >
         <view class="stage-grid"></view>
 
-        <view class="map" style="transform: scale({{scale}});">
-          <view class="pc-connector c1"></view>
-          <view class="pc-connector c2"></view>
-          <view class="pc-connector c3"></view>
-          <view class="pc-connector c4"></view>
+        <view class="map" style="transform: translate({{panX}}px, {{panY}}px) scale({{scale}});">
+          <view
+            class="pc-connector"
+            wx:for="{{branches}}"
+            wx:key="id"
+            style="width: {{item.lineW}}px; transform: rotate({{item.lineAngle}}deg); background: {{item.tone}}; opacity: {{item.collapsed ? 0.28 : 0.55}};"
+          ></view>
 
-          <view class="pc-root" bindtap="selectOutline" data-id="root">
-            <text class="root-title">考研数学</text>
-            <text class="root-sub">12 个节点 · 4 个分支</text>
+          <view
+            class="pc-root {{activeId === 'root' ? 'on' : ''}}"
+            style="background: linear-gradient(145deg, #f4a184, {{rootTone}});"
+            data-id="root"
+            catchtap="selectRoot"
+            catchtouchstart="onNodeTouchStart"
+            catchmousedown="onNodeMouseDown"
+            catchcontextmenu="openContextMenu"
+            bindlongpress="openContextMenu"
+          >
+            <input
+              wx:if="{{editingRoot}}"
+              class="root-input"
+              value="{{rootText}}"
+              focus="{{editingRoot}}"
+              maxlength="24"
+              bindblur="commitRoot"
+              bindconfirm="commitRoot"
+              catchtap="noop"
+            />
+            <text
+              wx:else
+              class="root-title"
+              style="font-size: {{rootSize}}px; font-weight: {{rootBold ? 800 : 700}};"
+            >{{rootText}}</text>
+            <text class="root-sub">{{nodeCount}} 个节点 · {{branches.length}} 个分支</text>
+            <view class="node-hover-actions root-actions">
+              <button class="hover-btn" catchtap="addChild">＋</button>
+              <button class="hover-btn" catchtap="startRenameRoot">✎</button>
+            </view>
           </view>
 
           <view
-            class="pc-node {{activeId === item.id ? 'on' : ''}}"
+            class="pc-node shape-{{node.shape}} {{activeId === node.id ? 'on' : ''}}"
             wx:for="{{branches}}"
             wx:key="id"
-            style="left: {{item.x}}%; top: {{item.y}}%;"
-            data-id="{{item.id}}"
-            bindtap="selectBranch"
+            wx:for-item="node"
+            wx:for-index="nodeIndex"
+            style="left: {{node.x}}%; top: {{node.y}}%; --tone: {{node.tone}};"
+            data-id="{{node.id}}"
+            catchtap="selectBranch"
+            catchtouchstart="onNodeTouchStart"
+            catchmousedown="onNodeMouseDown"
+            catchcontextmenu="openContextMenu"
+            bindlongpress="openContextMenu"
           >
             <view class="node-top">
-              <view class="node-dot" style="background: {{item.tone}};"></view>
-              <text class="node-label">分支 {{index + 1}}</text>
+              <view class="node-dot" style="background: {{node.tone}};"></view>
+              <text class="node-label">分支 {{nodeIndex + 1}}</text>
+              <text wx:if="{{node.subs.length}}" class="node-count">{{node.subs.length}}</text>
             </view>
+
             <input
-              wx:if="{{editingNodeId === item.id}}"
+              wx:if="{{editingNodeId === node.id}}"
               class="node-input"
-              value="{{item.text}}"
-              focus="{{editingNodeId === item.id}}"
-              data-id="{{item.id}}"
+              value="{{node.text}}"
+              focus="{{editingNodeId === node.id}}"
+              maxlength="24"
+              data-id="{{node.id}}"
               bindblur="commitNode"
               bindconfirm="commitNode"
               catchtap="noop"
             />
-            <text wx:else class="node-text">{{item.text}}</text>
+            <text
+              wx:else
+              class="node-text"
+              style="font-size: {{node.size}}px; font-weight: {{node.bold ? 700 : 600}};"
+            >{{node.text}}</text>
+
+            <view wx:if="{{!node.collapsed && node.subs.length}}" class="node-subs">
+              <text
+                class="sub-pill"
+                wx:for="{{node.subs}}"
+                wx:key="*this"
+                wx:for-item="sub"
+              >{{sub}}</text>
+            </view>
+
+            <view class="node-hover-actions">
+              <button class="hover-btn" catchtap="quickAddChild" data-id="{{node.id}}">＋</button>
+              <button class="hover-btn" catchtap="quickEdit" data-id="{{node.id}}">✎</button>
+              <button class="hover-btn danger" catchtap="quickDelete" data-id="{{node.id}}">×</button>
+            </view>
+
+            <view
+              wx:if="{{node.subs.length}}"
+              class="collapse-btn"
+              data-id="{{node.id}}"
+              catchtap="toggleCollapse"
+            >{{node.collapsed ? '＋' : '−'}}</view>
           </view>
         </view>
 
-        <view class="zoom-box">
+        <view
+          wx:if="{{contextMenu.visible}}"
+          class="context-menu"
+          style="left: {{contextMenu.x}}px; top: {{contextMenu.y}}px;"
+          catchtap="noop"
+        >
+          <view class="ctx-head">{{contextMenu.text}}</view>
+          <view class="ctx-item" bindtap="ctxAddChild"><text class="ctx-ico">＋</text>添加子主题</view>
+          <view class="ctx-item" bindtap="ctxAddSibling"><text class="ctx-ico">↵</text>添加同级</view>
+          <view class="ctx-item" bindtap="ctxRename"><text class="ctx-ico">✎</text>重命名</view>
+          <view class="ctx-item" bindtap="ctxCopy"><text class="ctx-ico">⧉</text>复制节点</view>
+          <view class="ctx-line"></view>
+          <view class="ctx-item danger" bindtap="ctxDelete"><text class="ctx-ico">×</text>删除节点</view>
+        </view>
+
+        <view class="zoom-box" catchtap="noop">
           <button class="zoom-btn" bindtap="zoomIn">＋</button>
           <text class="zoom-text">{{zoomText}}</text>
           <button class="zoom-btn" bindtap="zoomOut">－</button>
         </view>
 
-        <view class="stage-tip">双击节点就地编辑 · 拖动空白处平移 · 滚轮缩放</view>
+        <view class="stage-tip" catchtap="noop">
+          <text class="tip-strong">{{toolMode === 'hand' ? '手形模式' : '选择模式'}}</text>
+          <text>拖动节点 · 空白平移 · 滚轮缩放 · 右键更多</text>
+        </view>
       </view>
+
+      <view class="statusbar">
+        <view class="status-left">
+          <text class="status-dot"></text>
+          <text>{{saveState}}</text>
+          <text class="status-sep">·</text>
+          <text>自动保存</text>
+        </view>
+        <view class="status-right">
+          <text class="status-hint">Ctrl / ⌘ + 滚轮缩放</text>
+          <slider
+            class="zoom-slider"
+            min="50"
+            max="180"
+            value="{{zoomValue}}"
+            activeColor="#ee7b5c"
+            backgroundColor="#eadfd8"
+            block-size="12"
+            bindchanging="onZoomSlider"
+            bindchange="onZoomSlider"
+          />
+          <text class="status-zoom">{{zoomText}}</text>
+        </view>
+      </view>
+      <view wx:if="{{!inspectorOpen}}" class="inspector-fab" bindtap="toggleInspector">⚙</view>
     </view>
 
-    <view class="inspector">
+    <view class="inspector {{inspectorOpen ? '' : 'closed'}}">
       <view class="inspector-tabs">
-        <text class="ins-tab on">节点</text>
-        <text class="ins-tab">样式</text>
-        <text class="ins-tab">AI</text>
+        <view class="ins-tab {{inspectorTab === 'node' ? 'on' : ''}}" data-tab="node" bindtap="switchInspector">节点</view>
+        <view class="ins-tab {{inspectorTab === 'style' ? 'on' : ''}}" data-tab="style" bindtap="switchInspector">样式</view>
+        <view class="ins-tab {{inspectorTab === 'ai' ? 'on' : ''}}" data-tab="ai" bindtap="switchInspector">AI</view>
+        <text class="ins-close" bindtap="toggleInspector">×</text>
       </view>
 
       <scroll-view class="inspector-body" scroll-y>
-        <view class="ins-block">
-          <text class="ins-label">当前节点</text>
-          <text class="ins-title">{{activeText}}</text>
-          <text class="ins-note">分支 · 第 1 层</text>
-        </view>
-
-        <view class="ins-block">
-          <text class="ins-label">文字</text>
-          <view class="ins-row">
-            <view class="ins-field">14 px</view>
-            <view class="ins-field">Regular</view>
-            <view class="ins-field icon">B</view>
+        <block wx:if="{{inspectorTab === 'node'}}">
+          <view wx:if="{{activeKind === 'none'}}" class="ins-empty">
+            <view class="ins-empty-mark">↖</view>
+            <text class="ins-empty-title">未选择节点</text>
+            <text class="ins-empty-sub">点击画布中的主题，查看和编辑属性。</text>
+            <button class="wide-btn" bindtap="selectRoot">回到中心主题</button>
           </view>
-        </view>
 
-        <view class="ins-block">
-          <text class="ins-label">节点颜色</text>
-          <view class="swatch-row">
-            <view class="swatch on" style="background: #EE7B5C;"></view>
-            <view class="swatch" style="background: #7BAE7F;"></view>
-            <view class="swatch" style="background: #7B9FE0;"></view>
-            <view class="swatch" style="background: #C58BE0;"></view>
-            <view class="swatch" style="background: #E0A458;"></view>
+          <block wx:else>
+            <view class="ins-block">
+              <view class="ins-row-between">
+                <text class="ins-label">当前节点</text>
+                <text class="ins-kind">{{activeKindLabel}}</text>
+              </view>
+              <text class="ins-title">{{activeText}}</text>
+              <text class="ins-note">{{activePath}}</text>
+            </view>
+
+            <view class="ins-block">
+              <text class="ins-label">文字</text>
+              <input
+                class="ins-input"
+                value="{{activeText}}"
+                maxlength="30"
+                bindinput="onNodeTextInput"
+                bindblur="commitActiveText"
+                bindconfirm="commitActiveText"
+              />
+              <text class="ins-help">直接在画布双击节点，也可以就地改名。</text>
+            </view>
+
+            <view class="ins-block">
+              <text class="ins-label">备注</text>
+              <textarea
+                class="ins-note-input"
+                value="{{activeNote}}"
+                placeholder="补充背景、例子或待办…"
+                maxlength="200"
+                focus="{{noteFocus}}"
+                bindinput="onNoteInput"
+                bindblur="commitNote"
+              ></textarea>
+            </view>
+
+            <view class="ins-block">
+              <text class="ins-label">节点操作</text>
+              <button class="wide-btn" bindtap="addChild">＋ 添加子主题</button>
+              <button class="wide-btn" bindtap="addSibling">＋ 添加同级主题</button>
+              <button class="wide-btn" bindtap="focusNote">✎ 添加备注</button>
+              <button class="wide-btn danger" bindtap="deleteActive">删除当前节点</button>
+            </view>
+
+            <view class="collab-card">
+              <view class="collab-card-head">
+                <view class="collab-dot"></view>
+                <text>同设备协作</text>
+                <text class="collab-count">{{collabPeers}} 人</text>
+              </view>
+              <text class="collab-desc">{{collabStatus}} · 房间 {{collabCode}}</text>
+              <button class="collab-btn" bindtap="share">复制房间号</button>
+            </view>
+          </block>
+        </block>
+
+        <block wx:elif="{{inspectorTab === 'style'}}">
+          <view class="ins-block">
+            <text class="ins-label">主题色</text>
+            <view class="swatch-row">
+              <view
+                class="swatch {{activeTone === item ? 'on' : ''}}"
+                wx:for="{{palette}}"
+                wx:key="*this"
+                style="background: {{item}};"
+                data-color="{{item}}"
+                bindtap="pickColor"
+              ></view>
+            </view>
+            <text class="ins-help">选中节点后点色块，立即应用到画布。</text>
           </view>
-        </view>
 
-        <view class="ins-block">
-          <text class="ins-label">节点操作</text>
-          <button class="wide-btn" bindtap="addNode">＋ 添加子节点</button>
-          <button class="wide-btn" bindtap="aiExpand">{{aiBusy ? 'AI 扩写中…' : '✦ AI 扩写这个节点'}}</button>
-          <button class="wide-btn danger">删除节点</button>
-        </view>
-
-        <view class="collab-card">
-          <view class="collab-card-head">
-            <view class="collab-dot"></view>
-            <text>实时协作</text>
-            <text class="collab-count">2 人</text>
+          <view class="ins-block">
+            <view class="ins-row-between">
+              <text class="ins-label">字号</text>
+              <text class="ins-value">{{activeSize}} px</text>
+            </view>
+            <slider
+              min="12"
+              max="24"
+              value="{{activeSize}}"
+              activeColor="#ee7b5c"
+              backgroundColor="#eadfd8"
+              block-size="12"
+              bindchange="onSizeChange"
+            />
           </view>
-          <text class="collab-desc">热合曼、你 · 同一张图同步中</text>
-          <button class="collab-btn" bindtap="share">复制邀请链接</button>
-        </view>
 
-        <view class="ai-card">
-          <text class="ai-kicker">AI 助手</text>
-          <text class="ai-title">这张图还可以更完整</text>
-          <text class="ai-desc">基于当前 12 个节点，建议补充「错题复盘」和「每周模考」。</text>
-          <button class="ai-btn" bindtap="aiExpand">一键补全 →</button>
-        </view>
+          <view class="ins-block">
+            <text class="ins-label">字重与形状</text>
+            <view class="seg-row">
+              <view class="seg {{activeBold ? 'on' : ''}}" bindtap="toggleBold">B 粗体</view>
+              <view class="seg {{activeShape === 'card' ? 'on' : ''}}" data-shape="card" bindtap="pickShape">卡片</view>
+              <view class="seg {{activeShape === 'pill' ? 'on' : ''}}" data-shape="pill" bindtap="pickShape">胶囊</view>
+            </view>
+          </view>
+
+          <view class="ins-block">
+            <text class="ins-label">布局</text>
+            <view class="layout-grid">
+              <view
+                class="layout-item {{activeStyle === item.key ? 'on' : ''}}"
+                wx:for="{{styles}}"
+                wx:key="key"
+                data-key="{{item.key}}"
+                bindtap="pickStyle"
+              >
+                <view class="layout-preview layout-{{item.key}}">
+                  <view class="lp-root"></view>
+                  <view class="lp-node a"></view>
+                  <view class="lp-node b"></view>
+                  <view class="lp-node c"></view>
+                </view>
+                <text>{{item.name}}</text>
+              </view>
+            </view>
+          </view>
+        </block>
+
+        <block wx:else>
+          <view class="ai-panel">
+            <text class="ai-kicker">AI 助手</text>
+            <text class="ai-title">让这张图更完整</text>
+            <text class="ai-desc">基于当前 {{nodeCount}} 个节点，建议补充「错题复盘」和「每周模考」两个分支。</text>
+
+            <view class="ai-suggest" wx:for="{{aiSuggestions}}" wx:key="*this" data-text="{{item}}" bindtap="applySuggestion">
+              <text class="ai-suggest-plus">＋</text>
+              <text>{{item}}</text>
+            </view>
+
+            <textarea
+              class="ai-input"
+              value="{{aiPrompt}}"
+              placeholder="告诉 AI 要补充什么，例如：按章节拆到三级"
+              maxlength="120"
+              bindinput="onAiPromptInput"
+            ></textarea>
+            <button class="ai-primary" bindtap="aiExpand">{{aiBusy ? '生成中…' : '生成建议 →'}}</button>
+
+            <view class="ai-history">
+              <text class="ai-history-label">最近一次</text>
+              <text class="ai-history-text">已为「高等数学」补充 3 个子主题</text>
+            </view>
+          </view>
+        </block>
       </scroll-view>
     </view>
   </view>

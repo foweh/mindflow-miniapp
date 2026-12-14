@@ -19,15 +19,15 @@
         <text class="nav-ico">⌂</text>
         <text>工作台</text>
       </view>
-      <view class="nav-item" data-nav="maps" bindtap="switchNav">
+      <view class="nav-item {{activeNav === 'maps' ? 'on' : ''}}" data-nav="maps" bindtap="switchNav">
         <text class="nav-ico">◷</text>
         <text>我的导图</text>
       </view>
-      <view class="nav-item" data-nav="templates" bindtap="switchNav">
+      <view class="nav-item {{activeNav === 'templates' ? 'on' : ''}}" data-nav="templates" bindtap="switchNav">
         <text class="nav-ico">▦</text>
         <text>模板库</text>
       </view>
-      <view class="nav-item" data-nav="collab" bindtap="switchNav">
+      <view class="nav-item {{activeNav === 'collab' ? 'on' : ''}}" data-nav="collab" bindtap="switchNav">
         <text class="nav-ico">◎</text>
         <text>协作空间</text>
         <text class="nav-badge">1</text>
@@ -36,7 +36,7 @@
 
     <view class="side-label">最近打开</view>
     <view class="side-recent">
-      <view class="side-map" wx:for="{{recentMaps}}" wx:key="id">
+      <view class="side-map" wx:for="{{recentMaps}}" wx:key="id" data-title="{{item.title}}" bindtap="openRecent">
         <view class="side-dot"></view>
         <text>{{item.title}}</text>
       </view>
@@ -62,21 +62,40 @@
         <text class="crumb now">最近</text>
       </view>
       <view class="top-actions">
-        <view class="search-box">
+        <view class="search-box {{searchFocus ? 'focus' : ''}}">
           <text class="search-ico">⌕</text>
-          <input class="search" placeholder="搜索导图、节点或模板" />
+          <input
+            class="search"
+            placeholder="搜索导图、节点或模板"
+            value="{{searchQuery}}"
+            bindinput="onSearch"
+            bindfocus="onSearchFocus"
+            bindblur="onSearchBlur"
+          />
+          <text wx:if="{{searchQuery}}" class="search-key" bindtap="clearSearch">×</text>
+          <text wx:else class="search-key">⌘K</text>
         </view>
         <button class="top-btn" bindtap="openCanvas">＋ 新建</button>
         <view class="avatar">热</view>
       </view>
     </view>
 
-    <scroll-view class="content" scroll-y enhanced show-scrollbar="{{false}}">
-      <view class="hero">
+    <scroll-view class="content" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{scrollTarget}}" scroll-with-animation>
+      <view class="hero" id="home-section">
         <view class="hero-copy">
           <text class="eyebrow">MONDAY · 12/14</text>
           <text class="hero-title">下午好，热合曼</text>
           <text class="hero-sub">把想法整理成结构，再把结构讲清楚。</text>
+          <view class="quick-examples">
+            <text class="example-label">试试</text>
+            <text
+              wx:for="{{quickExamples}}"
+              wx:key="*this"
+              class="example-chip"
+              data-text="{{item}}"
+              bindtap="useExample"
+            >{{item}}</text>
+          </view>
         </view>
 
         <view class="quick">
@@ -117,16 +136,16 @@
         </view>
       </view>
 
-      <view class="section">
+      <view class="section" id="recent-section">
         <view>
           <text class="section-title">最近编辑</text>
           <text class="section-sub">继续上次的思路</text>
         </view>
-        <text class="section-link">查看全部 →</text>
+        <text class="section-link" bindtap="showAll">查看全部 →</text>
       </view>
 
-      <view class="recent-grid">
-        <view class="map-card" wx:for="{{recentMaps}}" wx:key="id" bindtap="openCanvas">
+      <view class="recent-grid" wx:if="{{filteredMaps.length}}">
+        <view class="map-card" wx:for="{{filteredMaps}}" wx:key="id" data-title="{{item.title}}" bindtap="openRecent">
           <view class="card-top">
             <text class="card-badge">{{item.badge}}</text>
             <text class="card-more">···</text>
@@ -147,6 +166,7 @@
               <view class="progress-bar" style="width: {{item.progress}}%"></view>
             </view>
           </view>
+          <view class="card-open">打开 →</view>
         </view>
 
         <view class="map-card blank" bindtap="openCanvas">
@@ -156,18 +176,24 @@
         </view>
       </view>
 
-      <view class="section">
+      <view class="empty-state" wx:else>
+        <text class="empty-title">没有匹配的导图</text>
+        <text class="empty-sub">换个关键词，或者直接新建一张。</text>
+        <button class="empty-btn" bindtap="clearSearch">清空搜索</button>
+      </view>
+
+      <view class="section" id="template-section">
         <view>
           <text class="section-title">模板库</text>
           <text class="section-sub">按场景选一个起点</text>
         </view>
-        <text class="section-link">全部模板 →</text>
+        <text class="section-link" bindtap="showAll">全部模板 →</text>
       </view>
 
-      <view class="template-row">
+      <view class="template-row" wx:if="{{filteredTemplates.length}}">
         <view
           class="template-card"
-          wx:for="{{templates}}"
+          wx:for="{{filteredTemplates}}"
           wx:key="id"
           data-title="{{item.title}}"
           bindtap="openTemplate"
@@ -183,6 +209,11 @@
             <text class="template-tag">{{item.tag}}</text>
           </view>
         </view>
+      </view>
+
+      <view class="empty-state compact" wx:else>
+        <text class="empty-title">没有匹配的模板</text>
+        <text class="empty-sub">试试“答辩”“复盘”“读书”。</text>
       </view>
     </scroll-view>
   </view>
