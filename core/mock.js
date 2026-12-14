@@ -11,7 +11,7 @@ const recentMaps = [
   {
     id: 'math',
     title: '考研数学冲刺计划',
-    meta: '12 个节点 · 2 小时前',
+    meta: '16 个节点 · 2 小时前',
     badge: '最近编辑',
     progress: 68
   },
