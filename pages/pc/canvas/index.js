@@ -195,7 +195,7 @@ Page({
     clearTimeout(this._suppressTimer)
     clearInterval(this._collabTimer)
     if (wx.offKeyDown && this._keyHandler) wx.offKeyDown(this._keyHandler)
-    this.flushDraft()
+    this.flushDraft(false)
   },
 
   restoreDraft() {
@@ -215,7 +215,7 @@ Page({
     this._recordTimer = setTimeout(() => this.flushDraft(), 600)
   },
 
-  flushDraft() {
+  flushDraft(notify) {
     if (!this._draftKey) return
     clearTimeout(this._recordTimer)
     try {
@@ -223,9 +223,9 @@ Page({
         snapshot: this.getSnapshot(),
         savedAt: Date.now()
       })
-      this.setData({ saveState: '已保存到本地草稿' })
+      if (notify !== false) this.setData({ saveState: '已保存到本地草稿' })
     } catch (err) {
-      this.setData({ saveState: '本地保存失败' })
+      if (notify !== false) this.setData({ saveState: '本地保存失败' })
     }
   },
 
