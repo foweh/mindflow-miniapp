@@ -1,3 +1,5 @@
+const Reporter = require('./core/error-report')
+
 App({
   globalData: {
     isPC: false,
@@ -8,11 +10,29 @@ App({
     windowWidth: 375,
     windowHeight: 667,
     statusBarHeight: 20,
-    payApi: ''
+    payApi: '',
+    reportApi: ''
   },
 
   onLaunch() {
     Object.assign(this.globalData, this.detect())
+    Reporter.init()
+  },
+
+  onShow() {
+    Reporter.track('app:show', {})
+  },
+
+  onHide() {
+    Reporter.track('app:hide', {})
+  },
+
+  onError(error) {
+    Reporter.capture(error, 'onError')
+  },
+
+  onUnhandledRejection(res) {
+    Reporter.capture((res && (res.reason || res)) || 'UnhandledRejection', 'onUnhandledRejection')
   },
 
   detect() {

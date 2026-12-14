@@ -3,6 +3,7 @@ const { styles, recentMaps, templates } = require('../../../core/mock')
 const { parseOutline } = require('../../../core/outline-parser')
 const { treeToBranches, saveOutlineSeed } = require('../../../core/seed')
 const Ent = require('../../../core/entitlement')
+const Reporter = require('../../../core/error-report')
 
 Page({
   data: {
@@ -37,6 +38,7 @@ Page({
   },
 
   onLoad(options) {
+    Reporter.page('pc/home', options)
     const mode = options && options.mode === 'tablet'
       ? 'tablet'
       : (app.globalData.deviceMode || 'pc')

@@ -2,8 +2,9 @@
  * membership.js —— 会员商品、订单状态机与权益发放（纯函数，不依赖 wx）
  *
  * 口径：
- * - 免费版每天 3 次 AI 生成/扩写；永久会员每天 100 次；
- * - 商品只有一档：5 元买断永久会员（首发价，原价 19.9 元）；
+ * - 免费版每天 3 次 AI 生成/扩写；填使用调查可再 +3 次（每日一次）；
+ * - 单月会员 9.9 元 / 30 天，每天 200 次；
+ * - 永久会员 19.9 元买断，每天 100 次；
  * - 订单状态：待支付 → 支付中 → 已支付 / 支付失败 / 已关闭（15 分钟未支付）；
  * - 权益发放以 orderId 幂等，同一个订单重复回调只发一次。
  */
@@ -12,17 +13,36 @@ const DAY = 24 * 60 * 60 * 1000
 const MAX_DAYS = 365
 const FREE_QUOTA = 3
 const MEMBER_QUOTA = 100
+const MONTHLY_QUOTA = 200
 
 const PRODUCTS = [
   {
-    id: 'MF-L-05',
+    id: 'MF-L-199',
     name: 'MindFlow 永久会员',
-    amount: 500,
-    strikeAmount: 1990,
+    amount: 1990,
+    strikeAmount: null,
     days: null,
     type: 'lifetime',
     status: 'on',
-    badge: '首发价'
+    badge: '一次买断',
+    unit: '永久',
+    quota: 100,
+    desc: '永久有效 · 每天 100 次 · 不自动续费',
+    cta: '立即买断'
+  },
+  {
+    id: 'MF-M-99',
+    name: 'MindFlow 单月会员',
+    amount: 990,
+    strikeAmount: null,
+    days: 30,
+    type: 'monthly',
+    status: 'on',
+    badge: '高额度',
+    unit: '30 天',
+    quota: 200,
+    desc: '30 天有效 · 每天 200 次 · 不自动续费',
+    cta: '开通单月'
   }
 ]
 
@@ -188,18 +208,28 @@ function grantForOrder(order, membership, now) {
   let next
   if (order.type === 'lifetime') {
     next = { type: 'lifetime', source: 'purchase', startedAt: ts, expireAt: null, orderId: order.orderId }
+  } else if (membership && membership.type === 'lifetime') {
+    // 已是永久会员时，单月订单不应把权益降级；订单仍标记已发放，避免重复回调。
+    next = membership
   } else {
     next = renew(membership, order.days || 30, ts)
-    if (!next || next.type === 'lifetime') {
+    if (!next) {
       next = createMembership({ type: 'monthly', days: order.days || 30, now: ts, orderId: order.orderId })
+    } else {
+      // 试用/旧档位购买单月后统一归到 monthly，确保额度按 200 次/天计算。
+      next.type = 'monthly'
+      next.orderId = order.orderId
     }
   }
   order.membershipGranted = true
   return { ok: true, membership: next }
 }
 
-function quotaFor(isMember) {
-  return isMember ? MEMBER_QUOTA : FREE_QUOTA
+function quotaFor(plan) {
+  const type = plan && typeof plan === 'object' ? plan.type : plan
+  if (type === 'monthly') return MONTHLY_QUOTA
+  if (type === 'lifetime' || type === 'trial' || type === true) return MEMBER_QUOTA
+  return FREE_QUOTA
 }
 
 module.exports = {
@@ -207,6 +237,7 @@ module.exports = {
   MAX_DAYS,
   FREE_QUOTA,
   MEMBER_QUOTA,
+  MONTHLY_QUOTA,
   PRODUCTS,
   ERRORS,
   error,

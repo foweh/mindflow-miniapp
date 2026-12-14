@@ -535,7 +535,7 @@
       <view wx:if="{{!isMember}}" class="export-upsell" bindtap="openMember">
         <view class="export-upsell-main">
           <text class="export-upsell-title">会员导出免水印</text>
-          <text class="export-upsell-desc">¥5 买断 · 每日 100 次生成</text>
+          <text class="export-upsell-desc">9.9 单月 / 19.9 买断 · 每天 200 / 100 次</text>
         </view>
         <text class="export-upsell-arrow">›</text>
       </view>

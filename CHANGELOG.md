@@ -6,11 +6,22 @@
 
 ### Added
 
-- `tests/ai-normalize.test.js`：16 条单测覆盖 `extractJson / cleanText / normalizeMap / normalizeSubs`；`npm test` 全量 36/36 通过。
+- 双档会员：`MF-L-199` 19.9 元永久买断 / 每天 100 次；`MF-M-99` 9.9 元单月 / 30 天 / 每天 200 次；两档都不自动续费，单月会员可再买断。
+- 使用调查：`core/survey.js` + `pages/mobile/survey`，5 题单选与选填备注，提交后今日 +3 次，每天只能领一次；奖励仅免费档生效。
+- 异常上报：`core/error-report.js` + `pages/mobile/reports`，采集最近 40 条操作、页面数据、机型与错误栈；用户补充「刚才点了什么」后 +3 次；`reportApi` 为空时只存本机。会员额度固定为 200 / 100，不叠加调查或异常奖励。
+- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 57/57 通过。
+- `tests/ai-normalize.test.js`：16 条单测覆盖 `extractJson / cleanText / normalizeMap / normalizeSubs`。
 - `core/ai.js` 导出上述纯函数，便于单测与后续复用。
+
+### Changed
+
+- 付费口径由「5 元买断」改为客户定稿的「19.9 买断 / 9.9 单月」；会员页、我的页、手机/PC 导出面板、支付说明与调研报告同步更新。
+- 额度拦截改为三态：免费未填调查「填调查 +3 次 / 开通会员」；免费已填调查「开通会员 / 明天再来」；会员用完只提示「知道了」。
+- 会员/额度/调查/异常报告仍存本机缓存；配置 `payApi` 后才走真实微信支付。
 
 ### Fixed
 
+- 新建 `survey` / `reports` 页面首次打开出现空白：定位为模拟器沿用上一页滚动位置，`pageScrollTo({scrollTop:0})` 后恢复；页面本身 WXML/WXSS 编译与 console 均无错误。
 - `cleanText` 不再把 `2024年规划`、`3D打印`、`1.5倍增长` 开头的年份 / 数字误当列表编号删掉。
 - 归一化空字段时不再把对象转成 `[object Object]`；空分支与空要点会正确跳过。
 - 分支不足、要点不足补 `BRANCHES_EMPTY / SUBS_EMPTY` 错误码，便于页面分层提示。

@@ -6,6 +6,8 @@
     "pages/mobile/templates/index",
     "pages/mobile/mine/index",
     "pages/mobile/member/index",
+    "pages/mobile/survey/index",
+    "pages/mobile/reports/index",
     "pages/mobile/canvas/index",
     "pages/pc/home/index",
     "pages/pc/canvas/index"

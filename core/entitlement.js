@@ -9,6 +9,9 @@ const Mem = require('./membership')
 
 const MEMBER_KEY = 'mindflow_membership_v1'
 const QUOTA_KEY = 'mindflow_quota_v1'
+const BONUS_KEY = 'mindflow_bonus_v1'
+const SURVEY_KEY = 'mindflow_survey_v1'
+const BONUS_STEP = 3
 
 function read(key, fallback) {
   try {
@@ -53,7 +56,7 @@ function isMember(now) {
 function planLabel(now) {
   const state = status(now)
   if (state === 'lifetime') return '永久会员'
-  if (state === 'monthly') return '会员'
+  if (state === 'monthly') return '单月会员'
   if (state === 'trial') return '体验会员'
   if (state === 'expired') return '会员已过期'
   return '免费版'
@@ -62,12 +65,15 @@ function planLabel(now) {
 function planDesc(now) {
   const membership = getMembership()
   const state = status(now)
-  if (state === 'lifetime') return '一次买断，永久有效'
-  if (state === 'monthly' || state === 'trial') {
-    return '有效期至 ' + formatDate(membership.expireAt)
+  if (state === 'lifetime') return '一次买断，永久有效 · 每天 100 次'
+  if (state === 'monthly') {
+    return '有效期至 ' + formatDate(membership.expireAt) + ' · 每天 200 次'
+  }
+  if (state === 'trial') {
+    return '有效期至 ' + formatDate(membership.expireAt) + ' · 每天 100 次'
   }
   if (state === 'expired') return '续费后立即恢复会员额度'
-  return '每天 3 次 AI 生成，导出带水印'
+  return '每天 3 次 AI 生成，填调查可再 +3 次'
 }
 
 function formatDate(ts) {
@@ -82,18 +88,90 @@ function dayKey(now) {
   return formatDate(now == null ? Date.now() : now)
 }
 
+function getBonus(now) {
+  const ts = now == null ? Date.now() : now
+  const date = dayKey(ts)
+  const stored = read(BONUS_KEY, null)
+  const sameDay = stored && stored.date === date
+  return {
+    date,
+    survey: !!(sameDay && stored.survey),
+    error: !!(sameDay && stored.error),
+    count: sameDay ? Math.max(0, Number(stored.count) || 0) : 0
+  }
+}
+
+function saveBonus(bonus) {
+  return write(BONUS_KEY, { date: bonus.date, survey: !!bonus.survey, error: !!bonus.error, count: bonus.count || 0 })
+}
+
+/** 当日奖励次数：使用调查 / 异常描述各一次，每次 +3；仅免费档生效 */
+function addBonus(kind, count, now) {
+  const ts = now == null ? Date.now() : now
+  const step = Math.max(1, Number(count) || BONUS_STEP)
+  if (kind !== 'survey' && kind !== 'error') {
+    return { ok: false, reason: 'kind', quota: getQuota(ts) }
+  }
+  if (isMember(ts)) {
+    return { ok: false, reason: 'member', quota: getQuota(ts) }
+  }
+  const bonus = getBonus(ts)
+  if (bonus[kind]) {
+    return { ok: false, reason: 'done', quota: getQuota(ts) }
+  }
+  bonus[kind] = true
+  bonus.count += step
+  if (!saveBonus(bonus)) {
+    return { ok: false, reason: 'storage', quota: getQuota(ts) }
+  }
+  return { ok: true, quota: getQuota(ts) }
+}
+
+function hasSurveyToday(now) {
+  return getBonus(now).survey
+}
+
+function completeSurvey(payload, now) {
+  const ts = now == null ? Date.now() : now
+  if (isMember(ts)) {
+    return { ok: false, reason: 'member', quota: getQuota(ts) }
+  }
+  if (hasSurveyToday(ts)) {
+    return { ok: false, reason: 'done', quota: getQuota(ts) }
+  }
+  const data = payload || {}
+  const saved = write(SURVEY_KEY, {
+    date: dayKey(ts),
+    at: ts,
+    answers: data.answers || {},
+    note: String(data.note || '').slice(0, 300)
+  })
+  if (!saved) {
+    return { ok: false, reason: 'storage', quota: getQuota(ts) }
+  }
+  const added = addBonus('survey', BONUS_STEP, ts)
+  return added
+}
+
 function getQuota(now) {
   const ts = now == null ? Date.now() : now
   const date = dayKey(ts)
   const stored = read(QUOTA_KEY, null)
   const used = stored && stored.date === date ? Math.max(0, Number(stored.used) || 0) : 0
-  const limit = Mem.quotaFor(isMember(ts))
+  const plan = status(ts)
+  const member = Mem.isActive(getMembership(), ts)
+  const baseLimit = Mem.quotaFor(plan)
+  const bonus = getBonus(ts)
+  const extra = member ? 0 : bonus.count
+  const limit = baseLimit + extra
   return {
     date,
     used,
+    baseLimit,
+    bonus: extra,
     limit,
     remaining: Math.max(0, limit - used),
-    isMember: isMember(ts)
+    isMember: member
   }
 }
 
@@ -137,35 +215,56 @@ function grantOrder(order, now) {
   return result
 }
 
-function getPaywallContent() {
-  const quota = getQuota()
+function getPaywallContent(now) {
+  const ts = now == null ? Date.now() : now
+  const quota = getQuota(ts)
+  const bonus = getBonus(ts)
   if (quota.isMember) {
     return {
       title: '今日会员次数已用完',
-      content: '会员每天 ' + quota.limit + ' 次 AI 生成/扩写，明天 0 点自动重置。',
+      content: '会员每天 ' + quota.baseLimit + ' 次 AI 生成/扩写，明天 0 点自动重置。',
       confirmText: '知道了',
       cancelText: '取消',
-      upgrade: false
+      action: 'none',
+      showCancel: false
+    }
+  }
+  if (!bonus.survey) {
+    return {
+      title: '今日免费次数已用完',
+      content: '免费版每天 3 次。填写 1 分钟使用调查，今日 +3 次；也可以开通会员：单月 9.9 元 / 每天 200 次，买断 19.9 元 / 每天 100 次。',
+      confirmText: '填调查 +3 次',
+      cancelText: '开通会员',
+      action: 'survey',
+      showCancel: true
     }
   }
   return {
     title: '今日免费次数已用完',
-    content: '免费版每天 ' + quota.limit + ' 次 AI 生成/扩写。开通永久会员，每天 100 次，导出分享图不带水印。',
-    confirmText: '¥5 开通',
+    content: '今天的调查 +3 次已经领过，明天再来；开通会员可立即继续：单月 9.9 元 / 每天 200 次，买断 19.9 元 / 每天 100 次。',
+    confirmText: '开通会员',
     cancelText: '明天再来',
-    upgrade: true
+    action: 'member',
+    showCancel: true
   }
 }
 
 module.exports = {
   MEMBER_KEY,
   QUOTA_KEY,
+  BONUS_KEY,
+  SURVEY_KEY,
+  BONUS_STEP,
   getMembership,
   saveMembership,
   status,
   isMember,
   planLabel,
   planDesc,
+  getBonus,
+  addBonus,
+  hasSurveyToday,
+  completeSurvey,
   getQuota,
   consume,
   refund,

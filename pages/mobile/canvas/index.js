@@ -4,6 +4,7 @@ const Export = require('../../../core/export-image')
 const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
 const { findTemplate, buildSeed } = require('../../../core/templates')
 const Ent = require('../../../core/entitlement')
+const Reporter = require('../../../core/error-report')
 
 const DRAFT_PREFIX = 'mindflow_mobile_draft_v1_'
 const TONES = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
@@ -54,6 +55,7 @@ Page({
   },
 
   onLoad(options) {
+    Reporter.page('mobile/canvas', options)
     this.lastTap = { id: '', time: 0 }
     const title = options.title ? decodeURIComponent(options.title) : '考研数学冲刺计划'
     const rootText = title.length > 10 ? title.slice(0, 10) + '…' : title
@@ -236,11 +238,16 @@ Page({
     wx.showModal({
       title: paywall.title,
       content: paywall.content,
-      showCancel: paywall.upgrade,
+      showCancel: paywall.showCancel,
       confirmText: paywall.confirmText,
       cancelText: paywall.cancelText,
       success: (res) => {
-        if (res.confirm && paywall.upgrade) this.openMember()
+        if (res.confirm) {
+          if (paywall.action === 'survey') this.openSurvey()
+          else if (paywall.action === 'member') this.openMember()
+        } else if (res.cancel && paywall.action === 'survey') {
+          this.openMember()
+        }
       }
     })
     this.refreshPlan()
@@ -254,11 +261,19 @@ Page({
     })
   },
 
+  openSurvey() {
+    wx.navigateTo({
+      url: '/pages/mobile/survey/index',
+      fail: () => wx.showToast({ title: '打开调查失败，请重试', icon: 'none' })
+    })
+  },
+
   aiExpand() {
     if (this.data.aiBusy) return
     const active = this.data.branches.filter((item) => item.id === this.data.activeId)[0] ||
       this.data.branches[0]
     if (!active) return
+    Reporter.track('ai:expand', { branch: active.text, branchId: active.id })
     if (!this.ensureQuota()) return
 
     this.setData({ aiBusy: true, aiReady: AI.hasKey() })
@@ -314,6 +329,7 @@ Page({
     if (this.data.aiBusy) return
     const topic = String(prompt || this.data.title || '').trim()
     if (!topic) return
+    Reporter.track('ai:generate', { topic })
     if (!this.ensureQuota()) return
     this.setData({ aiBusy: true, aiReady: AI.hasKey() })
     AI.generateMap({ title: topic }).then((result) => {
@@ -481,6 +497,7 @@ Page({
   },
 
   openExport() {
+    Reporter.track('export:open', { theme: this.data.exportTheme })
     this.setData({ shareOpen: false, exportOpen: true, exportError: '' })
     this.prepareExport(this.data.exportTheme)
   },

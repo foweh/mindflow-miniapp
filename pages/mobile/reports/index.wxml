@@ -1,0 +1,38 @@
+<view class="reports-page">
+  <view class="reports-hero">
+    <text class="hero-kicker">ERROR TRACE</text>
+    <text class="hero-title">异常现场</text>
+    <text class="hero-desc">出错时自动记录最近操作、页面数据和机型信息；复制给开发者就能按同样的路径复现。</text>
+    <view class="hero-meta">
+      <text>{{count}} 条记录</text>
+      <text wx:if="{{count}}" class="hero-action" bindtap="copyAll">复制全部</text>
+    </view>
+  </view>
+
+  <view class="empty-card" wx:if="{{!count}}">
+    <text class="empty-title">还没有异常记录</text>
+    <text class="empty-desc">正常使用不会打扰你；真出错时会自动留现场，并允许补充操作描述换 +3 次。</text>
+    <button class="ghost-btn" bindtap="goBack">回去继续用</button>
+  </view>
+
+  <view class="report-card" wx:for="{{reports}}" wx:key="id">
+    <view class="report-head">
+      <text class="report-time">{{item.time}}</text>
+      <text class="report-source">{{item.source}}</text>
+    </view>
+    <text class="report-route">{{item.routeText}}</text>
+    <text class="report-message">{{item.message}}</text>
+    <view class="report-note" wx:if="{{item.userNote}}">
+      <text class="note-label">用户描述</text>
+      <text class="note-text">{{item.userNote}}</text>
+    </view>
+    <view class="report-foot">
+      <text class="report-id">{{item.id}}</text>
+      <text class="copy-btn" data-id="{{item.id}}" bindtap="copyOne">复制现场</text>
+    </view>
+  </view>
+
+  <view class="clear-row" wx:if="{{count}}" bindtap="clear">
+    <text>清空全部记录</text>
+  </view>
+</view>

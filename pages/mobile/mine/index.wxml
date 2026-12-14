@@ -33,6 +33,14 @@
     <text class="member-card-btn">{{memberCta}}</text>
   </view>
 
+  <view class="survey-card" wx:if="{{!isMember}}" bindtap="openSurvey">
+    <view class="survey-card-main">
+      <text class="survey-card-title">填使用调查，今日 +3 次</text>
+      <text class="survey-card-desc">{{surveyDone ? '今天已领取，明天再来' : '5 道题，约 1 分钟，每天一次'}}</text>
+    </view>
+    <text class="survey-card-btn">{{surveyDone ? '已领取' : '去填写'}}</text>
+  </view>
+
   <view class="stat-row">
     <view class="stat-card">
       <text class="stat-value">{{stats.mapCount}}</text>
@@ -72,6 +80,14 @@
       <view class="setting-main">
         <text class="setting-title">缓存清理</text>
         <text class="setting-desc">只清预览与临时缓存，不删导图</text>
+      </view>
+      <text class="setting-arrow">›</text>
+    </view>
+
+    <view class="setting-row" bindtap="openReports">
+      <view class="setting-main">
+        <text class="setting-title">异常记录</text>
+        <text class="setting-desc">{{reportCount ? reportCount + ' 条现场报告，可复制给开发者' : '出错会自动记录现场，便于复现'}}</text>
       </view>
       <text class="setting-arrow">›</text>
     </view>

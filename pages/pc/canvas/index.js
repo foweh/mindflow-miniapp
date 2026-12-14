@@ -6,6 +6,7 @@ const Export = require('../../../core/export-image')
 const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
 const { findTemplate, buildSeed } = require('../../../core/templates')
 const Ent = require('../../../core/entitlement')
+const Reporter = require('../../../core/error-report')
 
 const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
 const EXPORT_HINT_DELAY = 1500
@@ -177,6 +178,7 @@ Page({
   },
 
   onLoad(options) {
+    Reporter.page('pc/canvas', options)
     const rawTitle = options && options.title ? decodeURIComponent(options.title) : '考研数学冲刺计划'
     const rootText = rawTitle.indexOf('考研') > -1 ? '考研数学' : rawTitle
     const mode = options && options.mode === 'tablet'
@@ -253,11 +255,16 @@ Page({
     wx.showModal({
       title: paywall.title,
       content: paywall.content,
-      showCancel: paywall.upgrade,
+      showCancel: paywall.showCancel,
       confirmText: paywall.confirmText,
       cancelText: paywall.cancelText,
       success: (res) => {
-        if (res.confirm && paywall.upgrade) this.openMember()
+        if (res.confirm) {
+          if (paywall.action === 'survey') this.openSurvey()
+          else if (paywall.action === 'member') this.openMember()
+        } else if (res.cancel && paywall.action === 'survey') {
+          this.openMember()
+        }
       }
     })
     this.refreshPlan()
@@ -268,6 +275,13 @@ Page({
     wx.navigateTo({
       url: '/pages/mobile/member/index',
       fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
+    })
+  },
+
+  openSurvey() {
+    wx.navigateTo({
+      url: '/pages/mobile/survey/index',
+      fail: () => wx.showToast({ title: '打开调查失败，请重试', icon: 'none' })
     })
   },
 
@@ -1447,6 +1461,7 @@ Page({
     if (!targetId) return
     const branch = this.getBranch(targetId)
     if (!branch) return
+    Reporter.track('ai:expand', { branch: branch.text, branchId: branch.id })
     if (!this.ensureQuota()) return
 
     this.setData({ aiBusy: true, aiReady: AI.hasKey() })
@@ -1509,6 +1524,7 @@ Page({
     if (this.data.aiBusy) return
     const topic = String(prompt || this.data.title || '').trim()
     if (!topic) return
+    Reporter.track('ai:generate', { topic })
     if (!this.ensureQuota()) return
     this.setData({ aiBusy: true, saveState: 'AI 正在搭建结构…', aiReady: AI.hasKey() })
 
@@ -1645,6 +1661,7 @@ Page({
   },
 
   openExport() {
+    Reporter.track('export:open', { theme: this.data.exportTheme })
     this.closeContext()
     this.setData({ exportOpen: true, exportError: '' })
     this.prepareExport(this.data.exportTheme)

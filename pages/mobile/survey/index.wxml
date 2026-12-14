@@ -1,0 +1,66 @@
+<view class="survey-page">
+  <view style="height: {{statusBarHeight}}px"></view>
+
+  <view class="survey-hero">
+    <text class="hero-kicker">MINDFLOW SURVEY</text>
+    <text class="hero-title">1 分钟调查，今日 +{{bonusStep}} 次</text>
+    <text class="hero-desc">你的选择会直接影响模板、额度和价格。每天只能领一次。</text>
+    <view class="quota-line">
+      <text>今日剩余 {{quota.remaining}} / {{quota.limit}} 次</text>
+      <text class="quota-bonus" wx:if="{{quota.bonus}}">已含奖励 {{quota.bonus}} 次</text>
+    </view>
+  </view>
+
+  <view class="done-card" wx:if="{{done}}">
+    <view class="done-mark">✓</view>
+    <text class="done-title">{{justEarned ? '已到账，今日 +' + bonusStep + ' 次' : '今天已经领过了'}}</text>
+    <text class="done-desc">当前剩余 {{quota.remaining}} / {{quota.limit}} 次，明天 0 点后可以再填一次。</text>
+    <button class="primary-btn" bindtap="goBack">回去继续用</button>
+  </view>
+
+  <block wx:else>
+    <view class="progress-row">
+      <view class="progress-track">
+        <view class="progress-bar" style="width: {{answered / total * 100}}%"></view>
+      </view>
+      <text class="progress-text">{{answered}} / {{total}}</text>
+    </view>
+
+    <view class="question-card" wx:for="{{questions}}" wx:key="id">
+      <text class="question-index">0{{index + 1}}</text>
+      <text class="question-title">{{item.title}}</text>
+      <view class="option-list">
+        <view
+          wx:for="{{item.options}}"
+          wx:for-item="option"
+          wx:key="*this"
+          class="option {{answers[item.id] === option ? 'on' : ''}}"
+          data-qid="{{item.id}}"
+          data-value="{{option}}"
+          bindtap="pick"
+        >
+          <text class="option-dot"></text>
+          <text class="option-text">{{option}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="question-card">
+      <text class="question-index">06</text>
+      <text class="question-title">还有什么想说的？（选填）</text>
+      <textarea
+        class="note-input"
+        value="{{note}}"
+        bindinput="onNote"
+        maxlength="200"
+        auto-height
+        placeholder="比如：希望增加答辩模板 / 导出 PDF / 价格再低一点"
+      ></textarea>
+    </view>
+
+    <button class="primary-btn" loading="{{submitting}}" disabled="{{!canSubmit || submitting}}" bindtap="submit">
+      {{canSubmit ? '提交并领取 +' + bonusStep + ' 次' : '还差 ' + (total - answered) + ' 题'}}
+    </button>
+    <text class="foot-note">提交后立即增加今日额度，不会扣款，也不会自动续费。</text>
+  </block>
+</view>

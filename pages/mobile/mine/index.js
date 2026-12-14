@@ -1,6 +1,7 @@
 const Settings = require('../../../core/settings')
 const store = require('../../../core/store')
 const Ent = require('../../../core/entitlement')
+const Reporter = require('../../../core/error-report')
 
 const THEME_OPTIONS = [
   { key: 'system', label: '跟随系统' },
@@ -20,7 +21,10 @@ Page({
     quotaLeft: 3,
     planLabel: '免费版',
     planDesc: '',
-    memberCta: '¥5 开通',
+    memberCta: '¥9.9 起',
+    isMember: false,
+    surveyDone: false,
+    reportCount: 0,
     editingName: false,
     nicknameDraft: '',
     avatarText: 'M'
@@ -34,6 +38,7 @@ Page({
   },
 
   onShow() {
+    Reporter.page('mobile/mine')
     this.refresh()
   },
 
@@ -49,7 +54,10 @@ Page({
       quotaLeft: quota.remaining,
       planLabel: Ent.planLabel(),
       planDesc: Ent.planDesc(),
-      memberCta: isMember ? '查看权益' : '¥5 开通',
+      memberCta: isMember ? '查看权益' : '¥9.9 起',
+      isMember,
+      surveyDone: Ent.hasSurveyToday(),
+      reportCount: Reporter.count(),
       nicknameDraft: nickname,
       avatarText: nickname ? nickname.slice(0, 1).toUpperCase() : 'M'
     })
@@ -59,6 +67,24 @@ Page({
     wx.navigateTo({
       url: '/pages/mobile/member/index',
       fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
+    })
+  },
+
+  openSurvey() {
+    if (this.data.surveyDone) {
+      wx.showToast({ title: '今天已经领过 +3 次，明天再来', icon: 'none' })
+      return
+    }
+    wx.navigateTo({
+      url: '/pages/mobile/survey/index',
+      fail: () => wx.showToast({ title: '打开调查失败，请重试', icon: 'none' })
+    })
+  },
+
+  openReports() {
+    wx.navigateTo({
+      url: '/pages/mobile/reports/index',
+      fail: () => wx.showToast({ title: '打开异常记录失败，请重试', icon: 'none' })
     })
   },
 

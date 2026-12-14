@@ -1,34 +1,39 @@
 const Mem = require('../../../core/membership')
 const Ent = require('../../../core/entitlement')
 const Payment = require('../../../core/payment')
+const Reporter = require('../../../core/error-report')
 
 const BENEFITS = [
   {
-    title: '每日 100 次 AI 生成',
-    desc: '免费版每天 3 次，会员每天 100 次生成与扩写'
+    title: '单月 200 次 / 天',
+    desc: '9.9 元开通 30 天，适合备考、赶方案这种集中用图的阶段'
+  },
+  {
+    title: '买断 100 次 / 天',
+    desc: '19.9 元永久有效，适合长期轻量使用，不自动续费'
   },
   {
     title: '分享图去水印',
-    desc: '导出 PNG 不再带 MindFlow 水印，直接发群也干净'
+    desc: '导出 PNG 不再带半透明水印，只保留右下角 MindFlow 品牌标识'
   },
   {
-    title: '永久有效，不自动续费',
-    desc: '一次买断，不会按月扣款，也没有需要取消的订阅'
-  },
-  {
-    title: '会员身份标识',
-    desc: '「我的」页展示永久会员状态，额度实时更新'
+    title: '权益即时生效',
+    desc: '开通后额度立即切换，可在「我的」页查看今日剩余'
   }
 ]
 
 const FAQS = [
   {
-    q: '5 元是永久吗？',
-    a: '是。一次买断，永久有效，不自动续费。'
+    q: '9.9 单月和 19.9 买断怎么选？',
+    a: '单月每天 200 次，适合集中用 30 天；买断每天 100 次但永久有效，适合长期用。两者都不自动续费。'
   },
   {
     q: '额度什么时候重置？',
     a: '每天 0 点按本地时间重置，当天未用完的次数不累计。'
+  },
+  {
+    q: '免费次数不够怎么办？',
+    a: '每天填一次使用调查可 +3 次；异常时补充操作描述，也可 +3 次。'
   },
   {
     q: '会员导出的图还带水印吗？',
@@ -44,53 +49,83 @@ Page({
   data: {
     planLabel: '免费版',
     planDesc: '',
-    quota: { remaining: 3, limit: 3 },
-    product: {
-      id: 'MF-L-05',
-      name: 'MindFlow 永久会员',
-      priceText: '5',
-      strikeText: '19.9',
-      badge: '首发价',
-      buyable: true
-    },
-    ctaText: '¥5 立即买断',
+    quota: { remaining: 3, limit: 3, baseLimit: 3 },
+    products: [],
+    selectedId: 'MF-L-199',
+    selectedProduct: null,
+    ctaText: '¥19.9 立即买断',
     isMember: false,
+    isLifetime: false,
+    surveyDone: false,
     paying: false,
     successOpen: false,
+    successTitle: '会员已开通',
+    successDesc: '',
     benefits: BENEFITS,
     faqs: FAQS
   },
 
   onShow() {
+    Reporter.page('mobile/member')
     this.refresh()
   },
 
   refresh() {
     const platform = Payment.getPlatform()
-    const product = Mem.productsFor(platform)[0] || null
+    const products = Mem.productsFor(platform)
     const planLabel = Ent.planLabel()
     const planDesc = Ent.planDesc()
     const quota = Ent.getQuota()
-    const isMember = Ent.isMember()
     const state = Ent.status()
-    let ctaText = '¥' + (product ? product.priceText : '5') + ' 立即买断'
-    if (isMember) {
-      ctaText = '已开通 · 永久有效'
-    } else if (!product || !product.buyable) {
-      ctaText = '请在安卓端开通'
-    } else if (state === 'expired') {
-      ctaText = '重新开通 ¥' + product.priceText
+    const isMember = Ent.isMember()
+    const isLifetime = state === 'lifetime'
+
+    let selectedId = this.data.selectedId
+    if (!isLifetime && !products.some((item) => item.id === selectedId)) {
+      selectedId = products.length ? products[0].id : ''
     }
-    this.setData({ product, planLabel, planDesc, quota, isMember, ctaText })
+    const selectedProduct = products.find((item) => item.id === selectedId) || products[0] || null
+
+    let ctaText = '开通会员'
+    if (isLifetime) {
+      ctaText = '已开通 · 永久有效'
+    } else if (selectedProduct && !selectedProduct.buyable) {
+      ctaText = '请在安卓端开通'
+    } else if (selectedProduct) {
+      ctaText = '¥' + selectedProduct.priceText + ' ' + selectedProduct.cta
+    }
+
+    this.setData({
+      products,
+      selectedId,
+      selectedProduct,
+      planLabel,
+      planDesc,
+      quota,
+      isMember,
+      isLifetime,
+      surveyDone: Ent.hasSurveyToday(),
+      ctaText
+    })
+  },
+
+  selectPlan(e) {
+    if (this.data.isLifetime) return
+    const id = e.currentTarget.dataset.id
+    const product = this.data.products.find((item) => item.id === id)
+    if (!product) return
+    let ctaText = '¥' + product.priceText + ' ' + product.cta
+    if (!product.buyable) ctaText = '请在安卓端开通'
+    this.setData({ selectedId: id, selectedProduct: product, ctaText })
   },
 
   buy() {
     if (this.data.paying) return
-    if (this.data.isMember) {
-      wx.showToast({ title: '会员已生效', icon: 'none' })
+    if (this.data.isLifetime) {
+      wx.showToast({ title: '永久会员已生效', icon: 'none' })
       return
     }
-    const product = this.data.product
+    const product = this.data.selectedProduct
     if (!product) {
       wx.showToast({ title: '商品加载失败，请重试', icon: 'none' })
       return
@@ -105,13 +140,14 @@ Page({
       return
     }
 
+    Reporter.track('tap:buy', { productId: product.id, amount: product.amount })
     const mode = Payment.getMode()
     const trial = mode !== 'wechat'
     wx.showModal({
-      title: '确认开通永久会员',
+      title: product.type === 'monthly' ? '确认开通单月会员' : '确认买断永久会员',
       content: trial
-        ? '首发价 ¥' + product.priceText + '，一次买断。\n当前为内测环境，确认后立即开通，不产生扣款。'
-        : '将支付 ¥' + product.priceText + ' 开通永久会员。支付成功后立即生效，不自动续费。',
+        ? product.name + ' ¥' + product.priceText + '，' + (product.type === 'monthly' ? '30 天有效' : '永久有效') + '，每天 ' + product.quota + ' 次。\n当前为内测环境，确认后立即开通，不产生扣款。'
+        : '将支付 ¥' + product.priceText + ' 开通' + product.name + '，每天 ' + product.quota + ' 次。支付成功后立即生效，不自动续费。',
       confirmText: trial ? '确认开通' : '确认支付',
       cancelText: '再想想',
       success: (res) => {
@@ -121,7 +157,7 @@ Page({
   },
 
   startPay(mode) {
-    const product = this.data.product
+    const product = this.data.selectedProduct
     if (!product) return
     const created = Payment.createOrder(product.id)
     if (!created.ok) {
@@ -129,16 +165,27 @@ Page({
       return
     }
 
+    Reporter.track('pay:start', { productId: product.id, mode })
     this.setData({ paying: true })
     const task = mode === 'wechat'
       ? Payment.payWithWechat(created.order)
       : Payment.activateTrial(created.order)
 
-    task.then(() => {
-      this.setData({ paying: false, successOpen: true })
+    task.then((result) => {
+      const membership = result && result.membership
+      const lifetime = membership && membership.type === 'lifetime'
+      this.setData({
+        paying: false,
+        successOpen: true,
+        successTitle: lifetime ? '永久会员已开通' : '单月会员已开通',
+        successDesc: lifetime
+          ? '每天 100 次 AI 生成，永久有效，导出分享图不带水印。'
+          : '30 天内每天 200 次 AI 生成，导出分享图不带水印。'
+      })
       this.refresh()
     }).catch((err) => {
       this.setData({ paying: false })
+      Reporter.track('pay:fail', { message: err && err.message })
       this.showPayError(err)
     })
   },
@@ -162,6 +209,13 @@ Page({
 
   closeSuccess() {
     this.setData({ successOpen: false })
+  },
+
+  openSurvey() {
+    wx.navigateTo({
+      url: '/pages/mobile/survey/index',
+      fail: () => wx.showToast({ title: '打开调查失败，请重试', icon: 'none' })
+    })
   },
 
   goBack() {
