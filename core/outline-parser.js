@@ -1,6 +1,8 @@
 'use strict'
 
 const MAX_CHARS = 20000
+const MAX_ROOT_CHARS = 60
+const MAX_NODE_CHARS = 200
 const CN_NUMERALS = '一二三四五六七八九十百'
 const HEADING_MARKS = 4
 
@@ -190,7 +192,7 @@ function buildTree(entries, fallbackRoot) {
   let cursor = 0
 
   if (entries.length && entries[0].kind === 'heading' && entries[0].level === 0) {
-    root.text = entries[0].text || fallbackRoot
+    root.text = String(entries[0].text || fallbackRoot).slice(0, MAX_ROOT_CHARS)
     cursor = 1
   }
 
@@ -204,7 +206,7 @@ function buildTree(entries, fallbackRoot) {
       stack.pop()
     }
     const parent = stack[stack.length - 1].node
-    const child = { text: entry.text, children: [] }
+    const child = { text: String(entry.text).slice(0, MAX_NODE_CHARS), children: [] }
     parent.children.push(child)
     stack.push({ node: child, level })
   }

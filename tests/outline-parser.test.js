@@ -168,6 +168,13 @@ test('超长输入返回 TOO_LONG 并给出中文提示', () => {
   assert.ok(result.error.indexOf('上限') > -1)
 })
 
+test('超长标题与节点文本被截断到可渲染长度', () => {
+  const result = parseOutline('# ' + '题'.repeat(120) + '\n- ' + '点'.repeat(500))
+  assert.equal(result.error, undefined)
+  assert.equal(result.root.text.length, 60)
+  assert.equal(result.root.children[0].text.length, 200)
+})
+
 test('全角空格、CRLF、行首尾空格、加粗与行内代码被清理', () => {
   const text = '　# **课程笔记**　\r\n\r\n  - `队列` 先进先出  \r\n  - **栈** 后进先出\r\n'
   const result = parseOutline(text)

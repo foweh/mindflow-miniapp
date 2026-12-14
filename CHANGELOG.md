@@ -9,7 +9,9 @@
 - 双档会员：`MF-L-199` 19.9 元永久买断 / 每天 100 次；`MF-M-99` 9.9 元单月 / 30 天 / 每天 200 次；两档都不自动续费，单月会员可再买断。
 - 使用调查：`core/survey.js` + `pages/mobile/survey`，5 题单选与选填备注，提交后今日 +3 次，每天只能领一次；奖励仅免费档生效。
 - 异常上报：`core/error-report.js` + `pages/mobile/reports`，采集最近 40 条操作、页面数据、机型与错误栈；用户补充「刚才点了什么」后 +3 次；`reportApi` 为空时只存本机。会员额度固定为 200 / 100，不叠加调查或异常奖励。
-- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 72/72 通过。
+- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 73/73 通过。
+- 页面级 E2E：`e2e/run.ps1` 覆盖 12 个单客户端用例，`e2e/collab.ps1` 覆盖双端同步、离场、断网重连、700ms 弱网与黑洞超时 4 个用例；`e2e/net-proxy.js` 提供延迟转发与黑洞模式。
+- 黑盒回归补：卸载重装近似（清空全部存储冷启动）、并发提交调查只发一次奖励、导出相册权限拒绝、21000 字超限大纲、emoji/HTML/空白混合输入；结果见 `docs/测试-2026-12-14.md`。
 - 严格审计工具链：`eslint.audit.config.js`（SonarJS + security）、`tsconfig.audit.json`（`checkJs`）、`jscpd` 重复代码阈值、`madge` 循环依赖、`npm audit` 依赖漏洞；`npm run audit` 与 `npm run verify` 已串联。
 - `core/canvas-actions.js`：抽出手机/PC 共用的额度刷新、扣减、调查/会员引导；`tests/canvas-actions.test.js` 覆盖有额度、额度耗尽、调查确认与取消四条路径。
 - `core/canvas-model.js`：把 PC 画布的连线几何、大纲行、节点/字数统计、快照深拷贝抽成纯函数；`tests/canvas-model.test.js` 覆盖 6 条边界。
@@ -29,6 +31,10 @@
 
 ### Fixed
 
+- 超长大纲/标题：单行 2 万字会把根标题拼进页面 URL，存在超长 URL 与渲染风险；`parseOutline` 现在根标题最多 60 字、节点文本最多 200 字，并补单测。
+- 昵称输入只依赖 WXML `maxlength`，程序化输入可绕过；`onNameInput` 与 `commitName` 现在都限制 16 字。
+- 协作用例重置顺序错误：先清 storage 再 `reLaunch` 会被旧页面卸载时的草稿回写污染；改为先回首页、再清 storage、再冷启动。
+- 协作同步断言用节点总数，`addBranch` 与 `addSub` 增加数量不同会误报；改为对比新增节点的唯一文本。
 - 「我的」页底部 tabbar 在内容较短时整体上移：页面缺少 flex 滚动容器，tabbar 作为普通流式子元素紧跟内容。内容区改为 `scroll-view`（`flex:1; height:0`），tabbar 固定在页面底部，内容超出时只在内容区滚动。
 - 新建 `survey` / `reports` 页面首次打开出现空白：定位为模拟器沿用上一页滚动位置，`pageScrollTo({scrollTop:0})` 后恢复；页面本身 WXML/WXSS 编译与 console 均无错误。
 - `cleanText` 不再把 `2024年规划`、`3D打印`、`1.5倍增长` 开头的年份 / 数字误当列表编号删掉。

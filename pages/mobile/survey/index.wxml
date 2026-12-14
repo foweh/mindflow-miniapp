@@ -15,7 +15,7 @@
     <view class="done-mark">✓</view>
     <text class="done-title">{{justEarned ? '已到账，今日 +' + bonusStep + ' 次' : '今天已经领过了'}}</text>
     <text class="done-desc">当前剩余 {{quota.remaining}} / {{quota.limit}} 次，明天 0 点后可以再填一次。</text>
-    <button class="primary-btn" bindtap="goBack">回去继续用</button>
+    <button id="survey-done-back" class="primary-btn" bindtap="goBack">回去继续用</button>
   </view>
 
   <block wx:else>
@@ -26,7 +26,7 @@
       <text class="progress-text">{{answered}} / {{total}}</text>
     </view>
 
-    <view class="question-card" wx:for="{{questions}}" wx:key="id">
+    <view class="question-card" wx:for="{{questions}}" wx:key="id" id="survey-q-{{item.id}}">
       <text class="question-index">0{{index + 1}}</text>
       <text class="question-title">{{item.title}}</text>
       <view class="option-list">
@@ -34,6 +34,7 @@
           wx:for="{{item.options}}"
           wx:for-item="option"
           wx:key="*this"
+          id="survey-opt-{{item.id}}-{{index}}"
           class="option {{answers[item.id] === option ? 'on' : ''}}"
           data-qid="{{item.id}}"
           data-value="{{option}}"
@@ -49,6 +50,7 @@
       <text class="question-index">06</text>
       <text class="question-title">还有什么想说的？（选填）</text>
       <textarea
+        id="survey-note"
         class="note-input"
         value="{{note}}"
         bindinput="onNote"
@@ -58,7 +60,7 @@
       ></textarea>
     </view>
 
-    <button class="primary-btn" loading="{{submitting}}" disabled="{{!canSubmit || submitting}}" bindtap="submit">
+    <button id="survey-submit" class="primary-btn" loading="{{submitting}}" disabled="{{!canSubmit || submitting}}" bindtap="submit">
       {{canSubmit ? '提交并领取 +' + bonusStep + ' 次' : '还差 ' + (total - answered) + ' 题'}}
     </button>
     <text class="foot-note">提交后立即增加今日额度，不会扣款，也不会自动续费。</text>

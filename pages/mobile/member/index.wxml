@@ -25,6 +25,7 @@
       wx:for="{{products}}"
       wx:key="id"
       class="plan-card {{selectedId === item.id ? 'on' : ''}} {{item.buyable ? '' : 'disabled'}}"
+      id="member-plan-{{item.id}}"
       data-id="{{item.id}}"
       bindtap="selectPlan"
     >
@@ -39,7 +40,7 @@
       </view>
       <text class="plan-desc">{{item.desc}}</text>
     </view>
-    <button class="buy-btn" loading="{{paying}}" disabled="{{paying || !selectedProduct.buyable}}" bindtap="buy">{{ctaText}}</button>
+    <button id="member-buy" class="buy-btn" loading="{{paying}}" disabled="{{paying || !selectedProduct.buyable}}" bindtap="buy">{{ctaText}}</button>
     <text class="ios-note" wx:if="{{selectedProduct && !selectedProduct.buyable}}">iOS 端请在安卓设备上完成开通，权益跨端可用。</text>
   </view>
 
@@ -54,7 +55,7 @@
     <button class="ghost-btn" bindtap="goBack">回到导图</button>
   </view>
 
-  <view class="survey-entry" wx:if="{{!isMember}}" bindtap="openSurvey">
+  <view id="member-survey" class="survey-entry" wx:if="{{!isMember}}" bindtap="openSurvey">
     <view class="survey-main">
       <text class="survey-title">填使用调查，今日 +3 次</text>
       <text class="survey-desc">{{surveyDone ? '今天已领取，明天再来' : '5 道题，约 1 分钟，每天一次'}}</text>
@@ -89,6 +90,6 @@
     <view class="success-mark">✓</view>
     <text class="success-title">{{successTitle}}</text>
     <text class="success-desc">{{successDesc}}</text>
-    <button class="success-btn" bindtap="goBack">开始使用</button>
+    <button id="member-success" class="success-btn" bindtap="goBack">开始使用</button>
   </view>
 </view>

@@ -106,11 +106,12 @@ Page({
   },
 
   onNameInput(e) {
-    this.setData({ nicknameDraft: e.detail.value })
+    const value = String((e.detail && e.detail.value) || '')
+    this.setData({ nicknameDraft: value.slice(0, 16) })
   },
 
   commitName() {
-    const name = (this.data.nicknameDraft || '').trim()
+    const name = (this.data.nicknameDraft || '').trim().slice(0, 16)
     Settings.saveSettings({ nickname: name })
     this.setData({ editingName: false })
     this.refresh()

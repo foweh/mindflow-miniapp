@@ -9,6 +9,7 @@ const Ent = require('../../../core/entitlement')
 const CanvasActions = require('../../../core/canvas-actions')
 const Reporter = require('../../../core/error-report')
 const CanvasModel = require('../../../core/canvas-model')
+const Settings = require('../../../core/settings')
 
 const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
 const EXPORT_HINT_DELAY = 1500
@@ -119,6 +120,7 @@ const LAYOUTS = {
 Page({
   data: {
     title: '考研数学冲刺计划',
+    nickname: '',
     rootText: '考研数学',
     rootTone: '#ee7b5c',
     rootSize: 20,
@@ -197,6 +199,7 @@ Page({
     const mode = options && options.mode === 'tablet'
       ? 'tablet'
       : (app.globalData.deviceMode || 'pc')
+    const settings = Settings.getSettings()
     this._seedPrompt = options && options.prompt ? decodeURIComponent(options.prompt) : ''
     this._lastTap = { id: '', time: 0 }
     this._drag = null
@@ -214,6 +217,7 @@ Page({
 
     this.setData({
       title: rawTitle,
+      nickname: settings.nickname || '',
       rootText,
       deviceMode: mode,
       deviceClass: 'device-' + mode,

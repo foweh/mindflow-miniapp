@@ -36,7 +36,8 @@ Page({
   },
 
   onPromptInput(e) {
-    this.setData({ prompt: e.detail.value })
+    const value = String((e.detail && e.detail.value) || '')
+    this.setData({ prompt: value.slice(0, 200) })
   },
 
   generate() {
@@ -54,7 +55,8 @@ Page({
   },
 
   onOutlineInput(e) {
-    this.setData({ outlineText: e.detail.value })
+    const value = String((e.detail && e.detail.value) || '')
+    this.setData({ outlineText: value.slice(0, 20000) })
   },
 
   buildFromText(text) {

@@ -66,6 +66,7 @@
 
     <view class="ask-card">
       <textarea
+        id="home-prompt"
         class="ask-input"
         value="{{prompt}}"
         bindinput="onPromptInput"
@@ -77,14 +78,14 @@
         <view class="ask-tools">
           <text class="tool" bindtap="pasteFromClipboard">＋</text>
         </view>
-        <button class="generate" bindtap="generate">
+        <button id="home-generate" class="generate" bindtap="generate">
           <text>生成导图</text>
           <text class="arrow">→</text>
         </button>
       </view>
     </view>
 
-    <view class="outline-entry" bindtap="toggleOutline">
+    <view id="outline-toggle" class="outline-entry" bindtap="toggleOutline">
       <text class="outline-entry-ico">▤</text>
       <text class="outline-entry-label">粘贴长文 / 大纲成图</text>
       <text class="outline-entry-arrow">{{outlineOpen ? '收起 ▲' : '展开 ▼'}}</text>
@@ -92,6 +93,7 @@
 
     <view class="ask-card outline-card" wx:if="{{outlineOpen}}">
       <textarea
+        id="outline-input"
         class="ask-input"
         value="{{outlineText}}"
         bindinput="onOutlineInput"
@@ -103,7 +105,7 @@
         <view class="ask-tools">
           <text class="tool">Markdown / 缩进列表</text>
         </view>
-        <button class="generate" bindtap="generateOutline">
+        <button id="outline-generate" class="generate" bindtap="generateOutline">
           <text>解析成图</text>
           <text class="arrow">→</text>
         </button>

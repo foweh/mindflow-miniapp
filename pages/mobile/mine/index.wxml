@@ -3,7 +3,7 @@
   <view style="height: {{statusBarHeight}}px"></view>
 
   <view class="profile-card">
-    <view class="avatar" bindtap="chooseAvatar">
+    <view id="mine-avatar" class="avatar" bindtap="chooseAvatar">
       <image wx:if="{{settings.avatar}}" class="avatar-img" src="{{settings.avatar}}" />
       <text wx:else class="avatar-text">{{avatarText}}</text>
     </view>
@@ -26,7 +26,7 @@
     </view>
   </view>
 
-  <view class="member-card" bindtap="openMember">
+  <view id="mine-member" class="member-card" bindtap="openMember">
     <view class="member-card-main">
       <text class="member-card-title">{{planLabel}}</text>
       <text class="member-card-desc">{{planDesc}}</text>
@@ -34,7 +34,7 @@
     <text class="member-card-btn">{{memberCta}}</text>
   </view>
 
-  <view class="survey-card" wx:if="{{!isMember}}" bindtap="openSurvey">
+  <view id="mine-survey" class="survey-card" wx:if="{{!isMember}}" bindtap="openSurvey">
     <view class="survey-card-main">
       <text class="survey-card-title">填使用调查，今日 +3 次</text>
       <text class="survey-card-desc">{{surveyDone ? '今天已领取，明天再来' : '5 道题，约 1 分钟，每天一次'}}</text>
@@ -77,7 +77,7 @@
       <switch checked="{{settings.haptic}}" bindchange="toggleHaptic" color="#EE7B5C" />
     </view>
 
-    <view class="setting-row" bindtap="clearCache">
+    <view id="mine-clear-cache" class="setting-row" bindtap="clearCache">
       <view class="setting-main">
         <text class="setting-title">缓存清理</text>
         <text class="setting-desc">只清预览与临时缓存，不删导图</text>
@@ -85,7 +85,7 @@
       <text class="setting-arrow">›</text>
     </view>
 
-    <view class="setting-row" bindtap="openReports">
+    <view id="mine-reports" class="setting-row" bindtap="openReports">
       <view class="setting-main">
         <text class="setting-title">异常记录</text>
         <text class="setting-desc">{{reportCount ? reportCount + ' 条现场报告，可复制给开发者' : '出错会自动记录现场，便于复现'}}</text>

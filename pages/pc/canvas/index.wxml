@@ -40,9 +40,9 @@
       <view class="tool-divider"></view>
       <button class="text-pill" bindtap="fitCanvas">适应画布</button>
       <view class="insert-wrap">
-        <button class="text-pill strong" bindtap="toggleInsert">＋ 插入</button>
+        <button id="pc-insert" class="text-pill strong" bindtap="toggleInsert">＋ 插入</button>
         <view wx:if="{{insertOpen}}" class="insert-menu">
-          <view class="menu-item" bindtap="addChild">
+          <view id="pc-add-child" class="menu-item" bindtap="addChild">
             <text class="menu-ico">＋</text>
             <text>子主题</text>
             <text class="menu-key">Tab</text>
@@ -68,15 +68,15 @@
     </view>
 
     <view class="doc-right">
-      <view class="collab-pill" bindtap="joinRoom">
+      <view id="pc-collab" class="collab-pill" bindtap="joinRoom">
         <view class="collab-dot"></view>
         <text>协作 {{collabPeers}} 人</text>
       </view>
       <button class="ghost-btn" bindtap="share">分享</button>
       <button class="ghost-btn" bindtap="openExport">导出图</button>
-      <button class="primary-btn" bindtap="exportMap">导出</button>
+      <button id="pc-export" class="primary-btn" bindtap="exportMap">导出</button>
       <button class="more-btn" bindtap="showMore">···</button>
-      <view class="avatar">热</view>
+      <view class="avatar">{{nickname ? nickname[0] : 'M'}}</view>
     </view>
   </view>
 
