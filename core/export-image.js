@@ -407,23 +407,42 @@ function exportShareImage({ model, themeKey, device, viewportWidth, dpr }) {
   })
 }
 
+/**
+ * 5:4 缩略图变换：画布已按 designWidth 建好，只做「高度超出则等比缩小 + 水平居中」。
+ * 不能再乘 dpr / 2x，否则内容会被画布裁掉。
+ */
+function computeThumbTransform(layout, designWidth, designHeight) {
+  const width = Number(designWidth) || 1000
+  const height = Number(designHeight) || 800
+  const fit = Math.min(1, height / Math.max(1, layout.height))
+  return {
+    fit,
+    offsetX: Math.max(0, (width - layout.width * fit) / 2),
+    offsetY: 0
+  }
+}
+
 /** 5:4 转发缩略图（避免转发卡片用白底大图） */
 function renderThumbnail({ model, theme }) {
   const normalized = normalizeModel(model)
   const designWidth = 1000
   const designHeight = Math.round(designWidth / THUMB_RATIO)
   const layout = computeShareLayout(normalized, theme, { designWidth })
-  const scale = Math.max(2, Math.round(designWidth / layout.width))
-  const fit = Math.min(1, designHeight / layout.height)
+  const { fit, offsetX, offsetY } = computeThumbTransform(layout, designWidth, designHeight)
   const canvas = createOffscreenCanvas(designWidth, designHeight)
   const ctx = canvas.getContext('2d')
-  ctx.scale(scale * fit, scale * fit)
-  drawBackground(ctx, layout, theme)
+
+  // 背景先铺满整张缩略图，再按 fit 画内容，避免缩小后右侧留白。
+  drawBackground(ctx, { width: designWidth, height: designHeight }, theme)
+  ctx.save()
+  ctx.translate(offsetX, offsetY)
+  ctx.scale(fit, fit)
   drawTitle(ctx, layout, theme)
   layout.connectors.forEach((conn) => drawConnector(ctx, conn, theme))
   drawRoot(ctx, layout.root, theme)
   layout.nodes.forEach((node) => drawNode(ctx, node, theme))
   drawFooter(ctx, layout, theme)
+  ctx.restore()
   return canvasToTempFile(canvas, designWidth, designHeight)
 }
 
@@ -510,6 +529,7 @@ module.exports = {
   resolveExportSize,
   computeShareLayout,
   exportShareImage,
+  computeThumbTransform,
   shareOrSave,
   saveToAlbum,
   renderToCanvas,

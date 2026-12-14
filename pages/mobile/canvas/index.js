@@ -421,7 +421,11 @@ Page({
     return {
       title: this.data.title,
       rootText: this.data.rootText,
-      branches: this.data.branches.map((item) => ({ id: item.id, text: item.text, subs: [] }))
+      branches: this.data.branches.map((item) => ({
+        id: item.id,
+        text: item.text,
+        subs: (item.subs || []).slice()
+      }))
     }
   },
 

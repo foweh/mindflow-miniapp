@@ -105,3 +105,24 @@ test('normalizeModel 规整缺失字段，subs 缺省为空数组', () => {
   assert.equal(model.branches[0].text, '节点')
   assert.deepEqual(model.branches[0].subs, [])
 })
+
+test('缩略图变换：内容高度不足时原尺寸铺满，不放大', () => {
+  const short = layout({ title: '短图', rootText: '中心', branches: [{ id: 'b1', text: '一个分支', subs: [] }] }, 1000)
+  const transform = Export.computeThumbTransform(short, 1000, 1250)
+  assert.equal(transform.fit, 1, '内容比 5:4 画布矮时不应放大')
+  assert.equal(transform.offsetX, 0)
+})
+
+test('缩略图变换：内容超高时等比缩小，宽度不超出画布', () => {
+  const branches = Array.from({ length: 40 }, (_, index) => ({
+    id: 'b' + index,
+    text: '分支 ' + (index + 1) + ' 的完整标题',
+    subs: ['要点 A', '要点 B', '要点 C']
+  }))
+  const tall = layout({ title: '长图', rootText: '中心主题', branches }, 1000)
+  const transform = Export.computeThumbTransform(tall, 1000, 1250)
+  assert.ok(transform.fit < 1, '超高内容必须缩小')
+  assert.ok(tall.height * transform.fit <= 1250 + 0.5, '缩小后高度不得超出画布')
+  assert.ok(tall.width * transform.fit <= 1000, '缩小后宽度不得超出画布')
+  assert.ok(transform.offsetX >= 0, '水平偏移不能为负')
+})
