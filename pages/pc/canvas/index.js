@@ -243,20 +243,18 @@ Page({
 
   handleKey(event) {
     const key = String(event.key || '').toLowerCase()
-    if (event.ctrlKey || event.metaKey) {
-      if (key === 'z') {
-        if (event.shiftKey) this.redo()
-        else this.undo()
-        return
-      }
-      if (key === 'y') {
-        this.redo()
-        return
-      }
-      if (key === 's') {
-        this.flushDraft()
-        return
-      }
+    if (key === 'z') {
+      if (event.shiftKey) this.redo()
+      else this.undo()
+      return
+    }
+    if (key === 'y') {
+      this.redo()
+      return
+    }
+    if (key === 's') {
+      this.flushDraft()
+      return
     }
     if (key === 'v') {
       this.applyToolMode('select')
