@@ -75,11 +75,36 @@
       ></textarea>
       <view class="ask-foot">
         <view class="ask-tools">
-          <text class="tool">＋</text>
-          <text class="tool">语音</text>
+          <text class="tool" bindtap="pasteFromClipboard">＋</text>
         </view>
         <button class="generate" bindtap="generate">
           <text>生成导图</text>
+          <text class="arrow">→</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="outline-entry" bindtap="toggleOutline">
+      <text class="outline-entry-ico">▤</text>
+      <text class="outline-entry-label">粘贴长文 / 大纲成图</text>
+      <text class="outline-entry-arrow">{{outlineOpen ? '收起 ▲' : '展开 ▼'}}</text>
+    </view>
+
+    <view class="ask-card outline-card" wx:if="{{outlineOpen}}">
+      <textarea
+        class="ask-input"
+        value="{{outlineText}}"
+        bindinput="onOutlineInput"
+        placeholder="粘贴会议记录、课程笔记或大纲，自动识别层级"
+        maxlength="20000"
+        auto-height
+      ></textarea>
+      <view class="ask-foot">
+        <view class="ask-tools">
+          <text class="tool">Markdown / 缩进列表</text>
+        </view>
+        <button class="generate" bindtap="generateOutline">
+          <text>解析成图</text>
           <text class="arrow">→</text>
         </button>
       </view>
@@ -95,6 +120,7 @@
         class="tpl-card"
         wx:for="{{templates}}"
         wx:key="id"
+        data-id="{{item.id}}"
         data-title="{{item.title}}"
         bindtap="openTemplate"
       >
@@ -111,22 +137,5 @@
     <view class="bottom-space"></view>
   </scroll-view>
 
-  <view class="tabbar safe-bottom">
-    <view class="tab on" data-tab="home" bindtap="switchTab">
-      <text class="tab-icon">⌂</text>
-      <text>首页</text>
-    </view>
-    <view class="tab" data-tab="history" bindtap="switchTab">
-      <text class="tab-icon">◷</text>
-      <text>我的导图</text>
-    </view>
-    <view class="tab" data-tab="templates" bindtap="switchTab">
-      <text class="tab-icon">▦</text>
-      <text>模板</text>
-    </view>
-    <view class="tab" data-tab="mine" bindtap="switchTab">
-      <text class="tab-icon">☺</text>
-      <text>我的</text>
-    </view>
-  </view>
+  <tabbar active="home" />
 </view>

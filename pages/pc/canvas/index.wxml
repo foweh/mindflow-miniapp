@@ -73,6 +73,7 @@
         <text>协作 {{collabPeers}} 人</text>
       </view>
       <button class="ghost-btn" bindtap="share">分享</button>
+      <button class="ghost-btn" bindtap="openExport">导出图</button>
       <button class="primary-btn" bindtap="exportMap">导出</button>
       <button class="more-btn" bindtap="showMore">···</button>
       <view class="avatar">热</view>
@@ -284,6 +285,7 @@
           <view class="ctx-item" bindtap="ctxAddSibling"><text class="ctx-ico">↵</text>添加同级</view>
           <view class="ctx-item" bindtap="ctxRename"><text class="ctx-ico">✎</text>重命名</view>
           <view class="ctx-item" bindtap="ctxCopy"><text class="ctx-ico">⧉</text>复制节点</view>
+          <view class="ctx-item" bindtap="ctxExport"><text class="ctx-ico">▧</text>导出分享图</view>
           <view class="ctx-line"></view>
           <view class="ctx-item danger" bindtap="ctxDelete"><text class="ctx-ico">×</text>删除节点</view>
         </view>
@@ -498,6 +500,42 @@
           </view>
         </block>
       </scroll-view>
+    </view>
+  </view>
+
+  <view wx:if="{{exportOpen}}" class="export-mask" bindtap="closeExport">
+    <view class="export-dialog" catchtap="noop">
+      <view class="export-dialog-head">
+        <text class="export-dialog-title">导出分享图</text>
+        <button class="export-dialog-close" bindtap="closeExport">×</button>
+      </view>
+
+      <view class="theme-row">
+        <view
+          wx:for="{{exportThemes}}"
+          wx:key="key"
+          class="theme-card {{exportTheme === item.key ? 'on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="selectExportTheme"
+        >
+          <view class="theme-swatch" style="background: {{item.background}};">
+            <view class="theme-accent" style="background: {{item.accent}};"></view>
+          </view>
+          <text class="theme-name">{{item.name}}</text>
+          <text class="theme-desc">{{item.description}}</text>
+        </view>
+      </view>
+
+      <view class="export-preview-wrap pc">
+        <image wx:if="{{exportPreviewPath}}" class="export-preview" src="{{exportPreviewPath}}" mode="widthFix" />
+        <view wx:if="{{exportBusy}}" class="export-loading">正在生成高清图…</view>
+        <text wx:if="{{exportError}}" class="export-error" bindtap="retryExport">{{exportError}}</text>
+      </view>
+
+      <view class="export-actions">
+        <button class="ghost-btn" disabled="{{exportBusy || !exportResult}}" bindtap="shareExport">分享给朋友</button>
+        <button class="primary-btn" disabled="{{exportBusy || !exportResult}}" bindtap="saveExport">下载到本地</button>
+      </view>
     </view>
   </view>
 </view>

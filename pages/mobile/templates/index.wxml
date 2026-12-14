@@ -1,0 +1,56 @@
+<view class="page">
+  <view style="height: {{statusBarHeight}}px"></view>
+
+  <view class="m-nav">
+    <text class="nav-title">模板库</text>
+    <text class="nav-count">共 {{count}} 套</text>
+  </view>
+
+  <scroll-view class="chip-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="chip-list">
+      <view
+        wx:for="{{categories}}"
+        wx:key="*this"
+        class="chip {{activeCategory === item ? 'on' : ''}}"
+        data-key="{{item}}"
+        bindtap="pickCategory"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <scroll-view class="m-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="tpl-grid" wx:if="{{list.length}}">
+      <view
+        class="tpl-card"
+        wx:for="{{list}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="useTemplate"
+      >
+        <view class="tpl-thumb" style="background: {{item.color}}">
+          <view class="tt-line a"></view>
+          <view class="tt-line b"></view>
+          <view class="tt-line c"></view>
+          <view class="tt-root">{{item.rootText}}</view>
+          <view class="tt-node n1" wx:if="{{item.branches[0]}}">{{item.branches[0]}}</view>
+          <view class="tt-node n2" wx:if="{{item.branches[1]}}">{{item.branches[1]}}</view>
+          <view class="tt-node n3" wx:if="{{item.branches[2]}}">{{item.branches[2]}}</view>
+        </view>
+        <text class="tpl-title">{{item.title}}</text>
+        <view class="tpl-meta">
+          <text class="tpl-tag">{{item.tag}}</text>
+          <text class="tpl-nodes">{{item.nodeCount}} 节点</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:else>
+      <text class="empty-title">这个分类还没有模板</text>
+      <text class="empty-sub">换个分类看看，或先新建一张空白导图。</text>
+    </view>
+
+    <view class="bottom-space"></view>
+  </scroll-view>
+
+  <tabbar active="templates" />
+</view>

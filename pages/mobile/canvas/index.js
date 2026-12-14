@@ -1,7 +1,12 @@
 const app = getApp()
 const AI = require('../../../core/ai')
+const Export = require('../../../core/export-image')
+const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
+const { findTemplate, buildSeed } = require('../../../core/templates')
 
+const DRAFT_PREFIX = 'mindflow_mobile_draft_v1_'
 const TONES = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
+const EXPORT_HINT_DELAY = 1500
 
 const START_BRANCHES = [
   { id: 'b1', text: '高等数学', x: 20, y: 25, tone: '#EE7B5C', shape: 'card', size: 12, bold: false },
@@ -33,6 +38,14 @@ Page({
     activeBold: false,
     styleOpen: false,
     shareOpen: false,
+    exportOpen: false,
+    exportBusy: false,
+    exportStatus: '',
+    exportError: '',
+    exportTheme: DEFAULT_THEME_KEY,
+    exportThemes: THEME_LIST,
+    exportPreviewPath: '',
+    exportResult: null,
     collabCode: 'MF-8K2Q'
   },
 
@@ -42,6 +55,8 @@ Page({
     const rootText = title.indexOf('考研') > -1 ? '考研数学' : (title.length > 10 ? title.slice(0, 10) : title)
     this._seedPrompt = options.prompt ? decodeURIComponent(options.prompt) : ''
     const room = options.room ? decodeURIComponent(options.room) : 'MF-8K2Q'
+    const seed = options.tpl ? buildSeed(findTemplate(decodeURIComponent(options.tpl))) : null
+    this._draftKey = DRAFT_PREFIX + title.replace(/\s+/g, '_')
     this.setData({
       statusBarHeight: app.globalData.statusBarHeight || 20,
       title,
@@ -50,8 +65,51 @@ Page({
       aiReady: AI.hasKey()
     }, () => {
       this.syncActiveStyle(this.data.activeId)
-      if (this._seedPrompt) this.aiGenerateMap(this._seedPrompt)
+      if (seed) {
+        this.setData({ branches: seed.branches, rootText: seed.rootText })
+      } else if (this._seedPrompt) {
+        this.aiGenerateMap(this._seedPrompt)
+      } else {
+        this.restoreDraft()
+      }
     })
+  },
+
+  onHide() {
+    this.flushDraft()
+  },
+
+  onUnload() {
+    if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+    this.flushDraft()
+  },
+
+  restoreDraft() {
+    if (!this._draftKey) return
+    try {
+      const draft = wx.getStorageSync(this._draftKey)
+      if (draft && draft.snapshot && Array.isArray(draft.snapshot.branches)) {
+        this.setData({
+          title: draft.snapshot.title || this.data.title,
+          rootText: draft.snapshot.rootText || this.data.rootText,
+          branches: draft.snapshot.branches
+        })
+      }
+    } catch (err) {}
+  },
+
+  flushDraft() {
+    if (!this._draftKey) return
+    try {
+      wx.setStorageSync(this._draftKey, {
+        snapshot: {
+          title: this.data.title,
+          rootText: this.data.rootText,
+          branches: this.data.branches
+        },
+        savedAt: Date.now()
+      })
+    } catch (err) {}
   },
 
   back() {
@@ -359,10 +417,98 @@ Page({
     })
   },
 
-  onShareAppMessage() {
+  buildExportModel() {
     return {
-      title: this.data.title + ' · MindFlow 思维导图',
-      path: '/pages/mobile/canvas/index?title=' + encodeURIComponent(this.data.title) + '&room=' + this.data.collabCode
+      title: this.data.title,
+      rootText: this.data.rootText,
+      branches: this.data.branches.map((item) => ({ id: item.id, text: item.text, subs: [] }))
+    }
+  },
+
+  openExport() {
+    this.setData({ shareOpen: false, exportOpen: true, exportError: '' })
+    this.prepareExport(this.data.exportTheme)
+  },
+
+  closeExport() {
+    if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+    this.setData({ exportOpen: false, exportBusy: false, exportStatus: '' })
+  },
+
+  selectExportTheme(e) {
+    const themeKey = e.currentTarget.dataset.key
+    if (!themeKey || themeKey === this.data.exportTheme) return
+    this.setData({ exportTheme: themeKey })
+    this.prepareExport(themeKey)
+  },
+
+  prepareExport(themeKey) {
+    if (this.data.exportBusy) return
+    this.setData({ exportBusy: true, exportStatus: '正在生成高清图…', exportError: '' })
+    this._exportHintTimer = setTimeout(() => {
+      this.setData({ exportStatus: '正在生成高清图，请稍候…' })
+    }, EXPORT_HINT_DELAY)
+
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    Export.exportShareImage({
+      model: this.buildExportModel(),
+      themeKey,
+      device: 'mobile',
+      viewportWidth: info.windowWidth,
+      dpr: info.pixelRatio || 2
+    }).then((result) => {
+      if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+      this.setData({
+        exportBusy: false,
+        exportStatus: '已生成',
+        exportPreviewPath: result.tempFilePath,
+        exportResult: result
+      })
+    }).catch(() => {
+      if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+      this.setData({
+        exportBusy: false,
+        exportStatus: '',
+        exportError: '生成失败，请点击重试'
+      })
+    })
+  },
+
+  saveExport() {
+    const result = this.data.exportResult
+    if (!result) return
+    Export.shareOrSave(result.tempFilePath).then((res) => {
+      if (res.status === 'saved') {
+        wx.showToast({ title: '已保存到相册', icon: 'none' })
+      } else if (res.status === 'error') {
+        this.setData({ exportError: res.message || '保存失败，请重试' })
+      }
+    })
+  },
+
+  shareExport() {
+    const result = this.data.exportResult
+    if (!result) return
+    Export.shareOrSave(result.tempFilePath).then((res) => {
+      if (res.status === 'setting') {
+        wx.showToast({ title: '已引导前往设置', icon: 'none' })
+      } else if (res.status === 'error') {
+        this.setData({ exportError: res.message || '分享失败，请重试' })
+      }
+    })
+  },
+
+  retryExport() {
+    this.prepareExport(this.data.exportTheme)
+  },
+
+  onShareAppMessage() {
+    const title = Export.resolveShareTitle(this.data.title)
+    const result = this.data.exportResult
+    return {
+      title,
+      imageUrl: result ? result.thumbPath : '',
+      path: '/pages/mobile/canvas/index?title=' + encodeURIComponent(title) + '&room=' + this.data.collabCode
     }
   },
 

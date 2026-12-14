@@ -390,6 +390,36 @@
   letter-spacing: 1.2px;
 }
 
+.quick-tabs {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.quick-tab {
+  min-height: 32px;
+  padding: 0 14px;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #eadfd8;
+  border-radius: 999px;
+  color: #8f817a;
+  font-size: 11px;
+}
+
+.quick-tab.on {
+  border-color: #ee7b5c;
+  background: #fff4ee;
+  color: #b85139;
+}
+
+.quick-hint {
+  margin-left: auto;
+  color: #b2a49c;
+  font-size: 9px;
+}
+
 .quick-input {
   width: 100%;
   min-height: 54px;
@@ -959,4 +989,135 @@
 .template-card:nth-child(2) { animation-delay: 0.05s; }
 .template-card:nth-child(3) { animation-delay: 0.1s; }
 .template-card:nth-child(4) { animation-delay: 0.15s; }
+
+.collab-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(36, 26, 22, 0.42);
+}
+
+.collab-panel {
+  width: 380px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fffdfb;
+  box-shadow: 0 24px 60px rgba(36, 26, 22, 0.24);
+}
+
+.collab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.collab-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.collab-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b2a49c;
+  font-size: 18px;
+}
+
+.collab-close:hover {
+  background: #f7f0eb;
+  color: #2a211e;
+}
+
+.collab-room {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #eadfd8;
+  border-radius: 14px;
+  background: #faf6f2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.room-label {
+  display: block;
+  color: #b2a49c;
+  font-size: 10px;
+}
+
+.room-code {
+  display: block;
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #c75b40;
+}
+
+.room-online {
+  display: flex;
+  align-items: center;
+  color: #6f625c;
+  font-size: 11px;
+}
+
+.online-dot {
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #7bae7f;
+}
+
+.collab-actions {
+  margin-top: 18px;
+  display: flex;
+  gap: 10px;
+}
+
+.collab-btn {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.collab-btn.primary {
+  background: #ee7b5c;
+  color: #fff;
+}
+
+.collab-btn.ghost {
+  border: 1px solid #eadfd8;
+  background: #fff;
+  color: #6f625c;
+}
+
+.collab-btn.small {
+  flex: 0 0 84px;
+}
+
+.collab-join {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+}
+
+.join-input {
+  flex: 1;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #eadfd8;
+  border-radius: 10px;
+  background: #faf6f2;
+  font-size: 12px;
+}
 

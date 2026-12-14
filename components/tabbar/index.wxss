@@ -1,0 +1,30 @@
+.tabbar {
+  display: flex;
+  flex-shrink: 0;
+  padding: 10rpx 0 calc(10rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #eadfd8;
+  background: rgba(255, 253, 251, 0.96);
+}
+
+.tab {
+  flex: 1;
+  min-height: 88rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8rpx 0 0;
+  color: #b2a49c;
+  font-size: 19rpx;
+}
+
+.tab.on {
+  color: #ee7b5c;
+  font-weight: 700;
+}
+
+.tab-icon {
+  margin-bottom: 4rpx;
+  font-size: 34rpx;
+  line-height: 1;
+}

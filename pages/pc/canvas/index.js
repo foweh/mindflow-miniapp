@@ -2,8 +2,12 @@ const app = getApp()
 const { styles } = require('../../../core/mock')
 const AI = require('../../../core/ai')
 const Collab = require('../../../core/collab')
+const Export = require('../../../core/export-image')
+const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
+const { findTemplate, buildSeed } = require('../../../core/templates')
 
 const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
+const EXPORT_HINT_DELAY = 1500
 const DRAFT_PREFIX = 'mindflow_pc_draft_v1_'
 const COLLAB_PREFIX = 'mindflow_collab_v1_'
 
@@ -157,7 +161,15 @@ Page({
     saveState: '已保存到本地草稿',
     collabCode: 'MF-8K2Q',
     collabPeers: 1,
-    collabStatus: '同设备多窗口待连接'
+    collabStatus: '同设备多窗口待连接',
+    exportOpen: false,
+    exportBusy: false,
+    exportStatus: '',
+    exportError: '',
+    exportTheme: DEFAULT_THEME_KEY,
+    exportThemes: THEME_LIST,
+    exportPreviewPath: '',
+    exportResult: null
   },
 
   onLoad(options) {
@@ -179,6 +191,7 @@ Page({
     this._lastRemoteRev = 0
     this._lastServerRev = 0
     this._collabRoom = options && options.room ? decodeURIComponent(options.room) : 'MF-8K2Q'
+    this._seed = options && options.tpl ? buildSeed(findTemplate(decodeURIComponent(options.tpl))) : null
 
     this.setData({
       title: rawTitle,
@@ -190,10 +203,18 @@ Page({
     }, () => {
       this.syncDerived()
       this.record(true)
-      if (!this._seedPrompt) this.restoreDraft()
+      if (this._seed) {
+        this.setData({
+          title: this._seed.title,
+          rootText: this._seed.rootText,
+          branches: this.withMetrics(this._seed.branches)
+        }, () => this.syncDerived())
+      } else if (!this._seedPrompt) {
+        this.restoreDraft()
+      }
       this.startCollab()
       this.bindKeyboard()
-      if (this._seedPrompt) this.aiGenerateMap(this._seedPrompt)
+      if (this._seedPrompt && !this._seed) this.aiGenerateMap(this._seedPrompt)
     })
   },
 
@@ -213,6 +234,7 @@ Page({
     if (this._collab) this._collab.close()
     clearTimeout(this._recordTimer)
     clearTimeout(this._suppressTimer)
+    clearTimeout(this._exportHintTimer)
     clearInterval(this._collabTimer)
     if (wx.offKeyDown && this._keyHandler) wx.offKeyDown(this._keyHandler)
     this.flushDraft(false)
@@ -1557,6 +1579,111 @@ Page({
       lines.push('', '## 备注', ...noteLines)
     }
     return lines.join('\n')
+  },
+
+  buildExportModel() {
+    return {
+      title: this.data.title,
+      rootText: this.data.rootText,
+      branches: this.data.branches.map((branch) => ({
+        id: branch.id,
+        text: branch.text,
+        subs: (branch.subs || []).slice()
+      }))
+    }
+  },
+
+  openExport() {
+    this.closeContext()
+    this.setData({ exportOpen: true, exportError: '' })
+    this.prepareExport(this.data.exportTheme)
+  },
+
+  closeExport() {
+    if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+    this.setData({ exportOpen: false, exportBusy: false, exportStatus: '' })
+  },
+
+  selectExportTheme(e) {
+    const themeKey = e.currentTarget.dataset.key
+    if (!themeKey || themeKey === this.data.exportTheme) return
+    this.setData({ exportTheme: themeKey })
+    this.prepareExport(themeKey)
+  },
+
+  prepareExport(themeKey) {
+    if (this.data.exportBusy) return
+    this.setData({ exportBusy: true, exportStatus: '正在生成高清图…', exportError: '' })
+    this._exportHintTimer = setTimeout(() => {
+      this.setData({ exportStatus: '正在生成高清图，请稍候…' })
+    }, EXPORT_HINT_DELAY)
+
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    Export.exportShareImage({
+      model: this.buildExportModel(),
+      themeKey,
+      device: 'pc',
+      viewportWidth: info.windowWidth,
+      dpr: info.pixelRatio || 2
+    }).then((result) => {
+      if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+      this.setData({
+        exportBusy: false,
+        exportStatus: '已生成',
+        exportPreviewPath: result.tempFilePath,
+        exportResult: result
+      })
+    }).catch(() => {
+      if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
+      this.setData({
+        exportBusy: false,
+        exportStatus: '',
+        exportError: '生成失败，请点击重试'
+      })
+    })
+  },
+
+  saveExport() {
+    const result = this.data.exportResult
+    if (!result) return
+    Export.shareOrSave(result.tempFilePath).then((res) => {
+      if (res.status === 'saved') {
+        wx.showToast({ title: '已保存到本地', icon: 'none' })
+      } else if (res.status === 'error') {
+        this.setData({ exportError: res.message || '保存失败，请重试' })
+      }
+    })
+  },
+
+  shareExport() {
+    const result = this.data.exportResult
+    if (!result) return
+    Export.shareOrSave(result.tempFilePath).then((res) => {
+      if (res.status === 'setting') {
+        wx.showToast({ title: '已引导前往设置', icon: 'none' })
+      } else if (res.status === 'error') {
+        this.setData({ exportError: res.message || '分享失败，请重试' })
+      }
+    })
+  },
+
+  retryExport() {
+    this.prepareExport(this.data.exportTheme)
+  },
+
+  ctxExport() {
+    this.closeContext()
+    this.openExport()
+  },
+
+  onShareAppMessage() {
+    const title = Export.resolveShareTitle(this.data.title)
+    const result = this.data.exportResult
+    return {
+      title,
+      imageUrl: result ? result.thumbPath : '',
+      path: '/pages/pc/canvas/index?title=' + encodeURIComponent(title) + '&room=' + this.data.collabCode
+    }
   },
 
   exportMap() {

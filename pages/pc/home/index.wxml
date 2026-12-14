@@ -99,13 +99,37 @@
         </view>
 
         <view class="quick">
-          <text class="quick-label">快速开始</text>
+          <view class="quick-tabs">
+            <view
+              class="quick-tab {{inputMode === 'topic' ? 'on' : ''}}"
+              data-mode="topic"
+              bindtap="switchInputMode"
+            >主题</view>
+            <view
+              class="quick-tab {{inputMode === 'outline' ? 'on' : ''}}"
+              data-mode="outline"
+              bindtap="switchInputMode"
+            >长文大纲</view>
+            <text class="quick-hint">Ctrl + Enter 生成</text>
+          </view>
           <textarea
+            wx:if="{{inputMode === 'topic'}}"
             class="quick-input"
             value="{{prompt}}"
             bindinput="onPromptInput"
+            bindkeydown="onQuickKeyDown"
             placeholder="输入主题，例如：三创赛路演结构"
             maxlength="200"
+            auto-height
+          ></textarea>
+          <textarea
+            wx:else
+            class="quick-input"
+            value="{{outlineText}}"
+            bindinput="onOutlineInput"
+            bindkeydown="onQuickKeyDown"
+            placeholder="粘贴会议记录、课程笔记或大纲，自动识别层级"
+            maxlength="20000"
             auto-height
           ></textarea>
           <view class="quick-foot">
@@ -121,7 +145,8 @@
                 <text>{{item.name}}</text>
               </view>
             </view>
-            <button class="quick-btn" bindtap="generate">生成导图 →</button>
+            <button wx:if="{{inputMode === 'topic'}}" class="quick-btn" bindtap="generate">生成导图 →</button>
+            <button wx:else class="quick-btn" bindtap="generateOutline">解析成图 →</button>
           </view>
         </view>
       </view>
@@ -141,11 +166,11 @@
           <text class="section-title">最近编辑</text>
           <text class="section-sub">继续上次的思路</text>
         </view>
-        <text class="section-link" bindtap="showAll">查看全部 →</text>
+        <text class="section-link" bindtap="showAll">{{mapsExpanded ? '收起' : '查看全部'}} →</text>
       </view>
 
-      <view class="recent-grid" wx:if="{{filteredMaps.length}}">
-        <view class="map-card" wx:for="{{filteredMaps}}" wx:key="id" data-title="{{item.title}}" bindtap="openRecent">
+      <view class="recent-grid" wx:if="{{visibleMaps.length}}">
+        <view class="map-card" wx:for="{{visibleMaps}}" wx:key="id" data-title="{{item.title}}" bindtap="openRecent">
           <view class="card-top">
             <text class="card-badge">{{item.badge}}</text>
             <text class="card-more">···</text>
@@ -187,7 +212,7 @@
           <text class="section-title">模板库</text>
           <text class="section-sub">按场景选一个起点</text>
         </view>
-        <text class="section-link" bindtap="showAll">全部模板 →</text>
+        <text class="section-link" data-nav="templates" bindtap="switchNav">全部模板 →</text>
       </view>
 
       <view class="template-row" wx:if="{{filteredTemplates.length}}">
@@ -195,6 +220,7 @@
           class="template-card"
           wx:for="{{filteredTemplates}}"
           wx:key="id"
+          data-id="{{item.id}}"
           data-title="{{item.title}}"
           bindtap="openTemplate"
         >
@@ -216,5 +242,41 @@
         <text class="empty-sub">试试“答辩”“复盘”“读书”。</text>
       </view>
     </scroll-view>
+  </view>
+
+  <view class="collab-mask" wx:if="{{collabOpen}}" bindtap="closeCollab">
+    <view class="collab-panel" catchtap="noop">
+      <view class="collab-head">
+        <text class="collab-title">协作空间</text>
+        <text class="collab-close" bindtap="closeCollab">×</text>
+      </view>
+
+      <view class="collab-room">
+        <view class="room-info">
+          <text class="room-label">当前房间号</text>
+          <text class="room-code">{{roomCode}}</text>
+        </view>
+        <view class="room-online">
+          <view class="online-dot"></view>
+          <text>{{onlineCount}} 人在线</text>
+        </view>
+      </view>
+
+      <view class="collab-actions">
+        <button class="collab-btn ghost" bindtap="copyInvite">复制邀请</button>
+        <button class="collab-btn primary" bindtap="enterCurrentRoom">进入房间</button>
+      </view>
+
+      <view class="collab-join">
+        <input
+          class="join-input"
+          placeholder="输入房间号加入"
+          value="{{roomInput}}"
+          bindinput="onRoomInput"
+          confirm-type="done"
+        />
+        <button class="collab-btn primary small" bindtap="joinRoom">加入</button>
+      </view>
+    </view>
   </view>
 </view>

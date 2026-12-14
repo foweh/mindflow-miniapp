@@ -2,6 +2,9 @@
   "pages": [
     "pages/entry/index",
     "pages/mobile/home/index",
+    "pages/mobile/history/index",
+    "pages/mobile/templates/index",
+    "pages/mobile/mine/index",
     "pages/mobile/canvas/index",
     "pages/pc/home/index",
     "pages/pc/canvas/index"

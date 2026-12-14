@@ -6,6 +6,7 @@
   "scripts": {
     "lint": "eslint . && node scripts/scan-secrets.js",
     "lint:fix": "eslint . --fix",
+    "test": "node --test tests/*.test.js",
     "fmt": "prettier --write \"**/*.js\"",
     "check-before-commit": "powershell -ExecutionPolicy Bypass -File scripts/check-before-commit.ps1"
   },
@@ -13,6 +14,7 @@
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.4",
     "globals": "^15.15.0",
+    "miniprogram-automator": "^0.13.0",
     "prettier": "^3.10.2"
   }
 }

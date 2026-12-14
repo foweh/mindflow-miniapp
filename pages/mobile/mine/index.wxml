@@ -1,0 +1,90 @@
+<view class="page">
+  <view style="height: {{statusBarHeight}}px"></view>
+
+  <view class="profile-card">
+    <view class="avatar" bindtap="chooseAvatar">
+      <image wx:if="{{settings.avatar}}" class="avatar-img" src="{{settings.avatar}}" />
+      <text wx:else class="avatar-text">{{avatarText}}</text>
+    </view>
+    <view class="profile-main">
+      <input
+        wx:if="{{editingName}}"
+        class="name-input"
+        value="{{nicknameDraft}}"
+        bindinput="onNameInput"
+        bindblur="commitName"
+        confirm-type="done"
+        maxlength="16"
+        focus
+      />
+      <text wx:else class="name" bindtap="tapName">{{settings.nickname || '点我设置昵称'}}</text>
+      <view class="profile-tags">
+        <text class="member">{{settings.member}}</text>
+        <text class="quota">今日剩余 {{quotaLeft}} 次</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="stat-row">
+    <view class="stat-card">
+      <text class="stat-value">{{stats.mapCount}}</text>
+      <text class="stat-label">累计导图</text>
+    </view>
+    <view class="stat-card">
+      <text class="stat-value">{{stats.nodeCount}}</text>
+      <text class="stat-label">累计节点</text>
+    </view>
+  </view>
+
+  <view class="setting-group">
+    <view class="setting-row column">
+      <view class="setting-main">
+        <text class="setting-title">深色模式</text>
+      </view>
+      <view class="theme-options">
+        <view
+          wx:for="{{themeOptions}}"
+          wx:key="key"
+          class="theme-chip {{settings.theme === item.key ? 'on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="pickTheme"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="setting-row">
+      <view class="setting-main">
+        <text class="setting-title">触感反馈</text>
+        <text class="setting-desc">点按时轻微震动</text>
+      </view>
+      <switch checked="{{settings.haptic}}" bindchange="toggleHaptic" color="#EE7B5C" />
+    </view>
+
+    <view class="setting-row" bindtap="clearCache">
+      <view class="setting-main">
+        <text class="setting-title">缓存清理</text>
+        <text class="setting-desc">只清预览与临时缓存，不删导图</text>
+      </view>
+      <text class="setting-arrow">›</text>
+    </view>
+
+    <view class="setting-row" bindtap="feedback">
+      <view class="setting-main">
+        <text class="setting-title">意见反馈</text>
+      </view>
+      <text class="setting-arrow">›</text>
+    </view>
+
+    <view class="setting-row" bindtap="about">
+      <view class="setting-main">
+        <text class="setting-title">关于</text>
+      </view>
+      <view class="setting-side">
+        <text class="version">版本 {{version}}</text>
+        <text class="setting-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <tabbar active="mine" />
+</view>

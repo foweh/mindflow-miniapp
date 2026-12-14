@@ -1,0 +1,83 @@
+<view class="page">
+  <view style="height: {{statusBarHeight}}px"></view>
+
+  <view class="m-nav">
+    <text class="nav-title">我的导图</text>
+    <text class="nav-count">共 {{count}} 张</text>
+  </view>
+
+  <view class="search-box">
+    <text class="search-ico">⌕</text>
+    <input
+      class="search-input"
+      placeholder="按标题搜索"
+      value="{{query}}"
+      bindinput="onSearch"
+      confirm-type="search"
+    />
+  </view>
+
+  <scroll-view class="chip-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="chip-list">
+      <view
+        wx:for="{{filters}}"
+        wx:key="key"
+        class="chip {{filter === item.key ? 'on' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="pickFilter"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <scroll-view class="m-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <block wx:if="{{filtered.length}}">
+      <view
+        class="map-card"
+        wx:for="{{filtered}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="openMap"
+        bindlongpress="askDelete"
+      >
+        <view class="thumb">
+          <view class="thumb-line l1"></view>
+          <view class="thumb-line l2"></view>
+          <view class="thumb-line l3"></view>
+          <view class="thumb-root">{{item.rootText || item.title}}</view>
+          <view class="thumb-node n1" wx:if="{{item.branches[0]}}">{{item.branches[0].text}}</view>
+          <view class="thumb-node n2" wx:if="{{item.branches[1]}}">{{item.branches[1].text}}</view>
+          <view class="thumb-node n3" wx:if="{{item.branches[2]}}">{{item.branches[2].text}}</view>
+        </view>
+        <view class="meta">
+          <text class="title">{{item.title}}</text>
+          <view class="meta-row">
+            <text class="meta-text">{{item.nodeCount}} 个节点</text>
+            <text class="meta-time">{{item.timeText}}</text>
+          </view>
+        </view>
+        <view class="more" catchtap="askDelete" data-id="{{item.id}}">···</view>
+      </view>
+    </block>
+
+    <view class="empty" wx:else>
+      <view class="empty-art">
+        <view class="empty-line"></view>
+        <view class="dot d1"></view>
+        <view class="dot d2"></view>
+        <view class="dot d3"></view>
+      </view>
+      <text class="empty-title">这里还没有导图</text>
+      <text class="empty-sub">从一个主题开始，画出第一张图。</text>
+      <button class="empty-btn" bindtap="goHome">去做第一张图</button>
+    </view>
+
+    <view class="bottom-space"></view>
+  </scroll-view>
+
+  <view class="undo-bar" wx:if="{{lastDeleted}}">
+    <text class="undo-text">已删除「{{lastDeleted.title}}」</text>
+    <text class="undo-action" bindtap="undoDelete">撤销</text>
+  </view>
+
+  <tabbar active="history" />
+</view>

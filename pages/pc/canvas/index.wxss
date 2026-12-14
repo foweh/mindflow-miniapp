@@ -1967,3 +1967,146 @@
   animation: mfNodeIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), mfRootGlow 5s ease-in-out 0.4s infinite;
 }
 
+/* 导出分享图弹窗 */
+.export-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(35, 24, 19, 0.38);
+}
+
+.export-dialog {
+  width: 560px;
+  max-width: calc(100vw - 48px);
+  padding: 20px;
+  border-radius: 18px;
+  background: #fffdfb;
+  box-shadow: 0 24px 60px rgba(50, 30, 20, 0.22);
+}
+
+.export-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.export-dialog-title {
+  color: #2a211e;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.export-dialog-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #faf5f1;
+  color: #8f817a;
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.export-dialog .theme-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.export-dialog .theme-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #eadfd8;
+  border-radius: 14px;
+  background: #fffdfb;
+}
+
+.export-dialog .theme-card.on {
+  border-color: #ee7b5c;
+  background: #fff4ee;
+}
+
+.export-dialog .theme-swatch {
+  width: 100%;
+  height: 64px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.export-dialog .theme-accent {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+}
+
+.export-dialog .theme-name {
+  color: #2a211e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.export-dialog .theme-desc {
+  color: #9b8c84;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.export-preview-wrap.pc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #faf5f1;
+}
+
+.export-preview {
+  max-width: 100%;
+  transition: transform 0.18s ease;
+}
+
+.export-preview-wrap.pc:hover .export-preview {
+  transform: scale(1.03);
+}
+
+.export-preview-wrap.pc .export-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 253, 251, 0.86);
+  color: #8f817a;
+  font-size: 12px;
+}
+
+.export-preview-wrap.pc .export-error {
+  position: absolute;
+  color: #c7503d;
+  font-size: 12px;
+}
+
+.export-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.export-actions .ghost-btn,
+.export-actions .primary-btn {
+  margin-left: 0;
+}
+

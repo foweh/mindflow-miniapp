@@ -69,6 +69,15 @@ module.exports = [
     }
   },
   {
+    files: ['tests/**/*.js'],
+    languageOptions: {
+      globals: { ...globals.node }
+    },
+    rules: {
+      'no-console': 'off'
+    }
+  },
+  {
     files: ['server/**/*.js'],
     languageOptions: {
       globals: { ...globals.node }
