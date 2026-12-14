@@ -2,6 +2,19 @@
 
 本项目变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 风格；版本号语义参考语义化版本。通用流程与模板母版不在本仓库复制，见 [ai-dev-protocol](https://github.com/foweh/ai-dev-protocol)。
 
+## [Unreleased]
+
+### Added
+
+- `tests/ai-normalize.test.js`：16 条单测覆盖 `extractJson / cleanText / normalizeMap / normalizeSubs`；`npm test` 全量 36/36 通过。
+- `core/ai.js` 导出上述纯函数，便于单测与后续复用。
+
+### Fixed
+
+- `cleanText` 不再把 `2024年规划`、`3D打印`、`1.5倍增长` 开头的年份 / 数字误当列表编号删掉。
+- 归一化空字段时不再把对象转成 `[object Object]`；空分支与空要点会正确跳过。
+- 分支不足、要点不足补 `BRANCHES_EMPTY / SUBS_EMPTY` 错误码，便于页面分层提示。
+
 ## [4.4.0] — 2026-12-14
 
 ### Added

@@ -155,11 +155,26 @@ function extractJson(text) {
 }
 
 function cleanText(value, maxLength) {
-  return String(value || '')
-    .replace(/^[\s\-•*·\d.、)）]+/, '')
+  const text = String(value || '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, maxLength || 18)
+    .replace(/^[-*•·+]\s*/, '')
+    .replace(/^\d+\.\s+/, '')
+    .replace(/^\d+[)）]\s*/, '')
+    .replace(/^\d+、\s*/, '')
+    .replace(/^[（(]\d+[）)]\s*/, '')
+    .replace(/^[（(][一二三四五六七八九十]+[）)]\s*/, '')
+    .replace(/^[一二三四五六七八九十]+、\s*/, '')
+    .trim()
+  return text.slice(0, maxLength || 18)
+}
+
+function pickText(item, maxLength) {
+  if (item === null || item === undefined) return ''
+  if (typeof item === 'string' || typeof item === 'number') {
+    return cleanText(item, maxLength)
+  }
+  return cleanText(item.text || item.name || item.title, maxLength)
 }
 
 function normalizeMap(raw) {
@@ -168,16 +183,20 @@ function normalizeMap(raw) {
     : (Array.isArray(raw) ? raw : [])
   const branches = []
   list.forEach((item) => {
-    const text = cleanText(item && (item.text || item.name || item.title), 18)
+    const text = pickText(item, 18)
     if (!text) return
     const source = item && (item.subs || item.children || item.nodes)
     const subs = (Array.isArray(source) ? source : [])
-      .map((sub) => cleanText(sub && (sub.text || sub.name || sub), 20))
+      .map((sub) => pickText(sub, 20))
       .filter(Boolean)
       .slice(0, 5)
     branches.push({ text, subs })
   })
-  if (branches.length < 2) throw new Error('GLM_BRANCHES_EMPTY')
+  if (branches.length < 2) {
+    const error = new Error('GLM_BRANCHES_EMPTY')
+    error.code = 'BRANCHES_EMPTY'
+    throw error
+  }
   return { branches: branches.slice(0, 6) }
 }
 
@@ -186,10 +205,14 @@ function normalizeSubs(raw) {
     ? raw.subs
     : (Array.isArray(raw && raw.children) ? raw.children : [])
   const subs = list
-    .map((item) => cleanText(item && (item.text || item.name || item), 20))
+    .map((item) => pickText(item, 20))
     .filter(Boolean)
     .slice(0, 6)
-  if (subs.length < 1) throw new Error('GLM_SUBS_EMPTY')
+  if (subs.length < 1) {
+    const error = new Error('GLM_SUBS_EMPTY')
+    error.code = 'SUBS_EMPTY'
+    throw error
+  }
   return subs
 }
 
@@ -251,6 +274,10 @@ module.exports = {
   hasKey,
   requestKey,
   ensureKey,
+  extractJson,
+  cleanText,
+  normalizeMap,
+  normalizeSubs,
   generateMap,
   expandBranch
 }
