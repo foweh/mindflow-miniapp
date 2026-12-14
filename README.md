@@ -7,9 +7,9 @@
 
 ## 界面预览
 
-| 手机首页 | 会员中心 | 我的 |
+| 手机首页 | 我的 | 使用调查 |
 | --- | --- | --- |
-| <img src="docs/assets/首页-2026-12-14.png" width="220" /> | <img src="docs/assets/会员中心-双档-2026-12-14.png" width="220" /> | <img src="docs/assets/我的-永久会员-2026-12-14.png" width="220" /> |
+| <img src="docs/assets/首页-2026-12-14.png" width="220" /> | <img src="docs/assets/我的-永久会员-2026-12-14.png" width="220" /> | <img src="docs/assets/使用调查-2026-12-14.png" width="220" /> |
 
 更多验收截图见 [`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md) 第 7 节。
 
