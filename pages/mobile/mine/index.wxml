@@ -1,4 +1,5 @@
 <view class="page">
+  <scroll-view class="mine-scroll" scroll-y enhanced show-scrollbar="{{false}}">
   <view style="height: {{statusBarHeight}}px"></view>
 
   <view class="profile-card">
@@ -109,6 +110,7 @@
       </view>
     </view>
   </view>
+  </scroll-view>
 
   <tabbar id="tabbar" active="mine" />
 </view>
