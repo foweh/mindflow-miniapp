@@ -1,66 +1,95 @@
-# MindFlow 双端微信小程序（PC 工作台 v0.3）
+# MindFlow 双端微信小程序
 
-同一个 AppID、一个代码包、两套页面树：手机不是把 PC 页面拉窄，PC 也不是把手机页面放大。启动时按 `wx.getDeviceInfo().platform` 分流到 `pages/mobile/*` 或 `pages/pc/*`。
+> **最后覆盖**：2026-12-14 ｜ **本次改了什么**：接入 GLM AI 生成 / 扩写与 WebSocket 房间协作；落地项目 CI、PR/Issue 模板与项目文档（规划、事件图、文件地图、验收、问题记录）；修掉手机底部遮挡与缩放控件压控件两处 UI 问题。
+> **流程遵循**：[ai-dev-protocol@f44777c](https://github.com/foweh/ai-dev-protocol/tree/f44777c)（通用流程 / 模板母版的唯一来源，本仓库只放项目现场）。
 
-这一版重点补 PC 端：鼠标操作、桌面信息密度、面板联动和本地持久化，交互方向对标 XMind。
+同一个 AppID、一个代码包、两套页面树：手机不是把 PC 页面拉窄，PC 也不是把手机页面放大。启动时按设备信息分流到 `pages/mobile/*` 或 `pages/pc/*`。
 
-## 这版改了什么
+## 开发流程
 
-- PC 画布重写：顶部文件栏、左侧大纲、中间画布、右侧属性面板、底部状态栏。
-- 鼠标交互：节点拖拽、空白处拖动平移、滚轮缩放、右键/长按上下文菜单、双击节点就地改名、点空白取消选择。
-- 节点快捷操作：hover 出现「加子节点 / 改名 / 删除」；分支节点带折叠圆点；子主题以标签展示。
-- 属性面板：节点、样式、AI 三个 Tab；可改文字、备注、主题色、字号、粗体、卡片/胶囊形状、六种布局。
-- 大纲面板：树形层级、展开/折叠、搜索、节点数量、点击定位并高亮当前节点。
-- 撤销/重做：快照式历史栈，最多 50 步；新增、删除、改色、字号、布局、拖拽结束等都会记录。
-- 键盘快捷键：`V` 选择、`H` 手形、`Tab` 子主题、`Enter` 同级、`N` 备注、`Delete` 删除、`Esc` 关闭浮层、`+/-/0` 缩放与适应；`Z` 撤销、`Shift+Z` 或 `Y` 重做、`S` 立即保存。PC 微信里 `Ctrl/Cmd+Z` 也会落到 `Z` 键。
-- PC 首页：搜索过滤最近导图和模板、快速示例词、最近卡片 hover「打开」、侧栏导航滚动定位、空搜索结果状态。
-- 本地草稿：按导图标题分别写入 `wx.setStorageSync`，重新打开同一张图自动恢复；底栏显示真实保存状态。
-- 同设备协作：同一台设备打开多个 MindFlow 窗口，进入同一个房间号后，通过本地存储轮询同步画布快照。顶部协作人数和右侧协作卡会显示「待连接 / 已同步」。
-- 导出与分享：导出改为复制 Markdown 大纲 / 节点 JSON / 分享文案；分享复制房间号和邀请说明，不再只弹一个假 Toast。
+通用规则不在本仓库复述，按下面链接去协议仓库查：
 
-## 还没做
+- 流程六步与验收口径：[ai-dev-protocol/01-流程](https://github.com/foweh/ai-dev-protocol/tree/f44777c/01-流程)
+- 代码与注释标准、lint 配置基线：[ai-dev-protocol/02-代码标准](https://github.com/foweh/ai-dev-protocol/tree/f44777c/02-代码标准)
+- 工程模板母版（CI / PR / Issue / code-style 骨架）：[ai-dev-protocol/templates](https://github.com/foweh/ai-dev-protocol/tree/f44777c/templates)
+- 本项目专属记录：[`docs/规划.md`](docs/规划.md)、[`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md)、[`docs/问题/`](docs/问题/)
 
-- 画布仍是 WXML 节点 + 绝对定位模拟，不是 `canvas type="2d"` 无限画布；节点很多时会受视图数量限制。
-- AI 生成仍是 1.2 秒占位逻辑，没有接模型接口。
-- 导出 PNG、导入 XMind/Markdown、真正的小程序码分享还没接。
-- 同设备协作靠本地存储轮询；跨设备实时协作需要 WebSocket 房间服务，当前没有默认后端。
-- 登录、会员、模板详情、历史列表还是占位。
-- PC 视觉验收目前用 iPad Pro 13（1032 CSS 宽）模拟器完成；真实 1440 宽 PC 微信窗口还需要再跑一遍。
-- 键盘快捷键已接 `wx.onKeyDown`，但该 API 只在 PC 平台暴露；iPad 模拟器里是 `undefined`，需要在 Windows PC 微信真机再验一次。
+## CI 状态
+
+![CI](https://github.com/foweh/mindflow-miniapp/actions/workflows/ci.yml/badge.svg)
+
+CI 步骤：安装根依赖（条件）→ lint（条件）→ `node --check` 语法检查 → 密钥扫描 → 服务端依赖与测试（条件）。任一失败即红；工具链未就位的步骤会条件跳过并说明，不直接红掉整条流程。
+
+## 目录地图
+
+```text
+mindflow-miniapp/
+├─ app.js                  # 设备识别：deviceMode = pc | tablet | mobile
+├─ app.json                # 页面注册、resizable
+├─ core/
+│  ├─ ai.js                # GLM 请求、Key 管理、退避重试、JSON 归一化
+│  ├─ collab.js            # WebSocket 客户端：连接 / 心跳 / 重连 / 回调
+│  └─ mock.js              # 演示占位数据
+├─ pages/
+│  ├─ entry/               # 启动分流
+│  ├─ mobile/home/         # 手机首页
+│  ├─ mobile/canvas/      # 手机画布
+│  ├─ pc/home/            # PC 工作台首页
+│  └─ pc/canvas/          # PC 画布
+├─ server/                 # 协作中继（ws 8787、/health、冒烟脚本）
+├─ docs/                   # 规划、验收、事件图、文件地图、问题记录
+└─ .github/                # CI 工作流、PR / Issue 模板（母版副本）
+```
+
+完整职责见 [`docs/state/文件地图.md`](docs/state/文件地图.md)。
+
+## 主链路事件图
+
+输入主题 → AI 生成 → 画布编辑 → 导出 / 分享 → 协作，时序见 [`docs/state/事件图.md`](docs/state/事件图.md)。
+
+```mermaid
+flowchart LR
+    A[输入主题] --> B[AI 生成整图]
+    B --> C[画布编辑]
+    C --> D[导出 / 分享]
+    C --> E[房间协作同步]
+```
+
+## 已知问题
+
+- 核心函数自动化单测尚未补齐（验收 A7 列入下轮）。
+- 模板卡翻面背面交互延后，当前为静态缩略图卡片。
+- 导出 PNG/PDF、导入 XMind/Markdown、小程序码分享未接入；画布仍是 WXML 节点 + 绝对定位，未上 `canvas type="2d"`。
+- 协作为「最后写入生效」的整图快照同步，未做节点级 CRDT 合并；两人同时改同一节点以后到为准。
+- 底部 tab「我的导图 / 模板 / 我的」仍是占位提示。
+
+## 下轮待办
+
+1. 补 `extractJson / normalizeMap / normalizeSubs` 等核心函数的自动化单测。
+2. 画布评估迁移到 `canvas type="2d"`，补命中测试、框选、连线吸附与平移缩放性能。
+3. 重做模板卡：独立背面层、内边距与文字溢出处理。
+4. 接 PNG 导出、Markdown 导入与分享卡片；协作服务按需换 Redis 并加鉴权限流。
 
 ## 打开方式
 
 1. 微信开发者工具 → 导入项目 → 选择 `H:\小程序设计\mindflow-miniapp`。
-2. AppID 已填 `wx60a5c23d24e10401`；基础库为 `3.6.0`（键盘事件 `wx.onKeyDown` 需要 3.6.0+）。
+2. AppID 已填 `wx60a5c23d24e10401`；基础库 3.6.0+（键盘事件 `wx.onKeyDown` 需要 3.6.0+）。
 3. 手机预览：模拟器选 iPhone / Android，默认进入 `pages/mobile/home/index`。
-4. PC 预览：开发者工具里直接打开 `pages/pc/canvas/index`，或工具栏「预览 → 自动预览 → PC 端」。
-5. 宽屏验收：模拟器选 `iPad Pro 13 (M4)`（1032 宽），或把 PC 微信窗口拉到 1000px 以上；900px 以下会隐藏大纲和属性面板。
+4. PC 预览：开发者工具打开 `pages/pc/canvas/index`，或工具栏预览 → PC 端。
+5. 宽屏验收：模拟器选 iPad Pro 13（1032 宽），或把 PC 微信窗口拉到 1000px 以上；900px 以下会隐藏大纲和属性面板。
 
-## 目录
+## 本地服务端
 
-```text
-mindflow-miniapp/
-├─ app.js                 # 平台识别
-├─ app.json               # 页面注册、resizable
-├─ app.wxss               # 全局 token
-├─ core/mock.js           # 演示数据
-├─ pages/entry/           # 启动分流页
-├─ pages/mobile/home/     # 手机首页
-├─ pages/mobile/canvas/   # 手机画布
-├─ pages/pc/home/         # 电脑工作台
-└─ pages/pc/canvas/       # 电脑画布
+```bash
+cd server
+npm install --registry=https://registry.npmmirror.com
+npm start
 ```
 
-## 关键约束
+默认 `ws://127.0.0.1:8787`，健康检查 `http://127.0.0.1:8787/health`；协议与部署细节见 [`server/README.md`](server/README.md)。
 
-- PC 大屏模式不支持自定义导航栏，所以手机页用 `navigationStyle: custom`，PC 页用默认导航栏 + 页面内文件栏。
-- 手机用 `rpx`，PC 用 `px`，避免 PC 窗口一宽 `rpx` 把按钮和间距一起放大。
-- 原生 `tabBar` 只有一套配置，手机底部导航是页面内自定义组件；PC 用侧边栏。
-- PC 画布的轮询协作只适合同设备多窗口演示；跨设备必须换成 WebSocket，不要把本地存储当生产协作方案。
+## 需要在 GitHub 网页手动开启
 
-## 下一步
-
-1. 把画布换成 `canvas type="2d"`，补节点命中测试、框选、连线吸附和 60fps 平移缩放。
-2. 接 AI 生成接口，保留当前分步进度和失败重试。
-3. 接入 WebSocket 房间服务，复用当前 `broadcastCollab / applyRemote` 的快照协议。
-4. 补 PNG 导出、Markdown 导入和分享卡片。
+- Actions 权限：允许 Actions 读写 / 运行工作流（首次 push 后在仓库 Settings → Actions 确认）。
+- main 分支保护：Require PR before merging、至少 1 个 Approve、状态检查（CI）通过后再合并。
+- 若需要 Actions 自动开 PR：在仓库设置里允许 Actions 创建 / 评论 Pull request。

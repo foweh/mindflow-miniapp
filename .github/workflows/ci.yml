@@ -1,0 +1,85 @@
+# 来源：ai-dev-protocol/templates/ci.yml
+# 母版 commit：f44777c ｜ 同步日期：2026-12-14
+# 同步方式：ai-dev-protocol/scripts/sync-templates.sh；母版更新后重新同步并更新本头注释。
+# 项目覆盖：目录名与脚本名按本仓库实际情况填写；通用步骤以母版为准。
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装根依赖（条件）
+        run: |
+          if [ -f package.json ]; then
+            npm ci || npm install
+          else
+            echo "::notice::根目录暂无 package.json，跳过根依赖安装；工具链落地后本步骤自动生效。"
+          fi
+
+      - name: Lint（条件）
+        run: |
+          if [ -f package.json ] && grep -q '"lint"' package.json; then
+            npm run lint
+          else
+            echo "::notice::未配置 lint 脚本，跳过。"
+          fi
+
+      - name: 语法检查 node --check
+        run: |
+          set -e
+          files=""
+          for f in app.js core/*.js server/*.js pages/**/*.js; do
+            if [ -f "$f" ]; then files="$files $f"; fi
+          done
+          if [ -n "$files" ]; then
+            for f in $files; do echo "node --check $f"; node --check "$f"; done
+          else
+            echo "::notice::暂无可检查的 JS 文件。"
+          fi
+
+      - name: 密钥扫描
+        run: |
+          set -e
+          echo "扫描 GitHub Token（ghp_ 开头）与智谱 Key（32hex.32hex 特征）..."
+          if grep -RInE \
+            --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist \
+            --exclude=package-lock.json --exclude='*.lock' \
+            -e 'ghp_[A-Za-z0-9]{36}' \
+            -e '[0-9a-f]{32}\.[0-9a-f]{32}' \
+            . ; then
+            echo "::error::发现疑似密钥，禁止入库。"
+            exit 1
+          fi
+          echo "未发现疑似密钥。"
+
+      - name: 服务端依赖与测试（条件）
+        run: |
+          if [ -d server ]; then
+            cd server
+            if [ -f package.json ]; then
+              npm install
+              if grep -q '"test"' package.json; then
+                npm test
+              else
+                echo "::notice::server 未配置 test 脚本，已用 node --check 兜底。"
+              fi
+            fi
+            for f in *.js; do [ -f "$f" ] && node --check "$f"; done
+          else
+            echo "::notice::server 目录不存在，跳过。"
+          fi
