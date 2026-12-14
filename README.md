@@ -1,6 +1,6 @@
 # MindFlow 双端微信小程序
 
-> **最后覆盖**：2026-12-14 ｜ **本次改了什么**：把付费口径改为「19.9 元永久买断 / 每天 100 次；9.9 元单月 / 每天 200 次」，新增「填使用调查 +3 次（每天一次）」与「异常自动采集现场 + 用户补充操作 +3 次」；补双档商品、额度、调查、异常上报单测至 57/57；验收截图见 [`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md) 第 7 节。
+> **最后覆盖**：2026-12-14 ｜ **本次改了什么**：把付费口径改为「19.9 元永久买断 / 每天 100 次；9.9 元单月 / 每天 200 次」，新增「填使用调查 +3 次（每天一次）」与「异常自动采集现场 + 用户补充操作 +3 次」；补双档商品、额度、调查、异常上报单测至 63/63；验收截图见 [`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md) 第 7 节。
 > **流程遵循**：[ai-dev-protocol@f44777c](https://github.com/foweh/ai-dev-protocol/tree/f44777c)（通用流程 / 模板母版的唯一来源，本仓库只放项目现场）。
 
 同一个 AppID、一个代码包、两套页面树：手机不是把 PC 页面拉窄，PC 也不是把手机页面放大。启动时按设备信息分流到 `pages/mobile/*` 或 `pages/pc/*`。
@@ -12,13 +12,15 @@
 - 流程六步与验收口径：[ai-dev-protocol/01-流程](https://github.com/foweh/ai-dev-protocol/tree/f44777c/01-流程)
 - 代码与注释标准、lint 配置基线：[ai-dev-protocol/02-代码标准](https://github.com/foweh/ai-dev-protocol/tree/f44777c/02-代码标准)
 - 工程模板母版（CI / PR / Issue / code-style 骨架）：[ai-dev-protocol/templates](https://github.com/foweh/ai-dev-protocol/tree/f44777c/templates)
-- 本项目专属记录：[`docs/规划.md`](docs/规划.md)、[`docs/用户调研-2026-11.md`](docs/用户调研-2026-11.md)（v3.0 客户定稿版）、[`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md)、[`docs/问题/`](docs/问题/)
+- 本项目专属记录：[`docs/规划.md`](docs/规划.md)、[`docs/架构说明.md`](docs/架构说明.md)、[`docs/用户调研-2026-11.md`](docs/用户调研-2026-11.md)（v3.0 客户定稿版）、[`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md)、[`docs/问题/`](docs/问题/)
 
 ## CI 状态
 
 ![CI](https://github.com/foweh/mindflow-miniapp/actions/workflows/ci.yml/badge.svg)
 
-CI 步骤：安装根依赖（条件）→ lint（条件）→ `node --check` 语法检查 → 密钥扫描 → 服务端依赖与测试（条件）。任一失败即红；工具链未就位的步骤会条件跳过并说明，不直接红掉整条流程。
+CI 步骤：安装根依赖（条件）→ lint（条件）→ 单测与核心覆盖率（`core/**` 行 75% / 分支 70% / 函数 75% 门槛）→ `node --check` 语法检查 → 密钥扫描 → 服务端依赖与测试（条件）。任一失败即红；工具链未就位的步骤会条件跳过并说明，不直接红掉整条流程。
+
+本地提交前跑 `npm run verify`，与 CI 的口径一致；只跑 `npm test` 不检查覆盖率。
 
 ## 目录地图
 
@@ -28,6 +30,7 @@ mindflow-miniapp/
 ├─ app.json                # 页面注册、resizable
 ├─ core/
 │  ├─ ai.js                # GLM 请求、Key 管理、退避重试、JSON 归一化
+│  ├─ canvas-model.js      # 画布纯模型：连线几何、大纲、统计、快照
 │  ├─ collab.js            # WebSocket 客户端：连接 / 心跳 / 重连 / 回调
 │  ├─ membership.js        # 会员商品（19.9 买断 / 9.9 单月）、订单状态机、权益发放（纯函数）
 │  ├─ entitlement.js       # 本机会员状态、每日额度、调查/异常奖励、去水印判断

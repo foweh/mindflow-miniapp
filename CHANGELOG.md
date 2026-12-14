@@ -9,7 +9,9 @@
 - 双档会员：`MF-L-199` 19.9 元永久买断 / 每天 100 次；`MF-M-99` 9.9 元单月 / 30 天 / 每天 200 次；两档都不自动续费，单月会员可再买断。
 - 使用调查：`core/survey.js` + `pages/mobile/survey`，5 题单选与选填备注，提交后今日 +3 次，每天只能领一次；奖励仅免费档生效。
 - 异常上报：`core/error-report.js` + `pages/mobile/reports`，采集最近 40 条操作、页面数据、机型与错误栈；用户补充「刚才点了什么」后 +3 次；`reportApi` 为空时只存本机。会员额度固定为 200 / 100，不叠加调查或异常奖励。
-- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 57/57 通过。
+- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 63/63 通过。
+- `core/canvas-model.js`：把 PC 画布的连线几何、大纲行、节点/字数统计、快照深拷贝抽成纯函数；`tests/canvas-model.test.js` 覆盖 6 条边界。
+- 工程化门禁：`npm run test:coverage` 对 `core/**` 设行 75% / 分支 70% / 函数 75% 门槛，`npm run verify` 串联 lint、密钥扫描、单测与覆盖率；CI 使用 Node 22 并执行同一门槛。
 - `tests/ai-normalize.test.js`：16 条单测覆盖 `extractJson / cleanText / normalizeMap / normalizeSubs`。
 - `core/ai.js` 导出上述纯函数，便于单测与后续复用。
 
@@ -21,6 +23,7 @@
 
 ### Fixed
 
+- 「我的」页底部 tabbar 在内容较短时整体上移：页面缺少 flex 滚动容器，tabbar 作为普通流式子元素紧跟内容。内容区改为 `scroll-view`（`flex:1; height:0`），tabbar 固定在页面底部，内容超出时只在内容区滚动。
 - 新建 `survey` / `reports` 页面首次打开出现空白：定位为模拟器沿用上一页滚动位置，`pageScrollTo({scrollTop:0})` 后恢复；页面本身 WXML/WXSS 编译与 console 均无错误。
 - `cleanText` 不再把 `2024年规划`、`3D打印`、`1.5倍增长` 开头的年份 / 数字误当列表编号删掉。
 - 归一化空字段时不再把对象转成 `[object Object]`；空分支与空要点会正确跳过。

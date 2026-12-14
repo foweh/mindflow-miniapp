@@ -18,10 +18,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node 20
+      - name: Setup Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 安装根依赖（条件）
         run: |
@@ -37,6 +37,15 @@ jobs:
             npm run lint
           else
             echo "::notice::未配置 lint 脚本，跳过。"
+          fi
+
+      - name: 单测与核心覆盖率
+        run: |
+          if [ -f package.json ] && grep -q '"test:coverage"' package.json; then
+            npm run test:coverage
+          else
+            echo "::error::缺少 test:coverage 脚本，无法执行质量门禁。"
+            exit 1
           fi
 
       - name: 语法检查 node --check

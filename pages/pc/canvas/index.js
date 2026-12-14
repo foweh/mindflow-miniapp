@@ -7,6 +7,7 @@ const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
 const { findTemplate, buildSeed } = require('../../../core/templates')
 const Ent = require('../../../core/entitlement')
 const Reporter = require('../../../core/error-report')
+const CanvasModel = require('../../../core/canvas-model')
 
 const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
 const EXPORT_HINT_DELAY = 1500
@@ -520,15 +521,7 @@ Page({
   },
 
   withMetrics(branches) {
-    const rect = this.stageRect || { width: 800, height: 600 }
-    return branches.map((branch) => {
-      const dx = ((branch.x - 50) / 100) * rect.width
-      const dy = ((branch.y - 50) / 100) * rect.height
-      return Object.assign({}, branch, {
-        lineW: Math.round(Math.sqrt(dx * dx + dy * dy)),
-        lineAngle: Math.round((Math.atan2(dy, dx) * 180) / Math.PI)
-      })
-    })
+    return CanvasModel.withMetrics(branches, this.stageRect)
   },
 
   refreshConnectors(callback) {
@@ -537,20 +530,12 @@ Page({
 
   syncDerived() {
     const rows = this.buildOutlineRows()
-    let count = 1
-    let words = String(this.data.rootText || '').length
-    this.data.branches.forEach((branch) => {
-      count += 1 + branch.subs.length
-      words += String(branch.text || '').length
-      branch.subs.forEach((sub) => {
-        words += String(sub || '').length
-      })
-    })
+    const stats = CanvasModel.summarize(this.data.rootText, this.data.branches)
 
     const patch = {
       outlineRows: rows,
-      nodeCount: count,
-      wordCount: words
+      nodeCount: stats.nodeCount,
+      wordCount: stats.wordCount
     }
 
     if (this.data.activeKind === 'branch') {
@@ -575,78 +560,20 @@ Page({
   },
 
   buildOutlineRows() {
-    const query = (this.data.outlineQuery || '').trim().toLowerCase()
-    const rows = []
-    const rootText = this.data.rootText || '中心主题'
-    const hasQuery = !!query
-
-    const branchMatches = (branch) => {
-      if (!hasQuery) return true
-      if (branch.text.toLowerCase().indexOf(query) > -1) return true
-      return branch.subs.some((sub) => sub.toLowerCase().indexOf(query) > -1)
-    }
-
-    const rootMatches = !hasQuery ||
-      rootText.toLowerCase().indexOf(query) > -1 ||
-      this.data.branches.some(branchMatches)
-
-    if (!rootMatches) return rows
-
-    rows.push({
-      id: 'root',
-      text: rootText,
-      level: 0,
-      kind: 'root',
-      hasChildren: this.data.branches.length > 0,
-      collapsed: this.data.rootCollapsed,
-      count: this.data.branches.length
+    return CanvasModel.buildOutlineRows({
+      rootText: this.data.rootText,
+      branches: this.data.branches,
+      rootCollapsed: this.data.rootCollapsed,
+      query: this.data.outlineQuery
     })
-
-    const showBranches = hasQuery || !this.data.rootCollapsed
-    if (!showBranches) return rows
-
-    this.data.branches.forEach((branch) => {
-      if (!branchMatches(branch)) return
-      rows.push({
-        id: branch.id,
-        text: branch.text,
-        level: 1,
-        kind: 'branch',
-        parentId: branch.id,
-        hasChildren: branch.subs.length > 0,
-        collapsed: branch.collapsed,
-        count: branch.subs.length
-      })
-
-      const showSubs = hasQuery || !branch.collapsed
-      if (!showSubs) return
-      branch.subs.forEach((sub, index) => {
-        rows.push({
-          id: branch.id + '-' + index,
-          text: sub,
-          level: 2,
-          kind: 'sub',
-          parentId: branch.id,
-          hasChildren: false,
-          collapsed: false
-        })
-      })
-    })
-
-    return rows
   },
 
   getBranch(id) {
-    return this.data.branches.filter((branch) => branch.id === id)[0]
+    return CanvasModel.getBranch(this.data.branches, id)
   },
 
   getSub(id) {
-    const parts = String(id).split('-')
-    const branchId = parts[0]
-    const index = Number(parts[1])
-    const branch = this.getBranch(branchId)
-    if (!branch || isNaN(index) || !branch.subs[index]) return null
-    return { branch, index, text: branch.subs[index] }
+    return CanvasModel.getSub(this.data.branches, id)
   },
 
   setActiveBranch(branch, startEdit) {
@@ -1816,17 +1743,7 @@ Page({
   },
 
   getSnapshot() {
-    return {
-      title: this.data.title,
-      rootText: this.data.rootText,
-      rootTone: this.data.rootTone,
-      rootSize: this.data.rootSize,
-      rootBold: this.data.rootBold,
-      rootCollapsed: this.data.rootCollapsed,
-      branches: JSON.parse(JSON.stringify(this.data.branches)),
-      notes: JSON.parse(JSON.stringify(this.data.notes)),
-      activeStyle: this.data.activeStyle
-    }
+    return CanvasModel.makeSnapshot(this.data)
   },
 
   record(force) {
