@@ -6,6 +6,7 @@ const Export = require('../../../core/export-image')
 const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
 const { findTemplate, buildSeed } = require('../../../core/templates')
 const Ent = require('../../../core/entitlement')
+const CanvasActions = require('../../../core/canvas-actions')
 const Reporter = require('../../../core/error-report')
 const CanvasModel = require('../../../core/canvas-model')
 
@@ -13,6 +14,17 @@ const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A
 const EXPORT_HINT_DELAY = 1500
 const DRAFT_PREFIX = 'mindflow_pc_draft_v1_'
 const COLLAB_PREFIX = 'mindflow_collab_v1_'
+
+function collabPeersText(peers, online) {
+  if (peers > 1) return '实时协作 · ' + peers + ' 人在线'
+  return online ? '实时协作已连接 · 等待他人加入' : '同设备多窗口待连接'
+}
+
+function resolveAiTarget(data) {
+  if (data.activeKind === 'branch') return data.activeId
+  if (data.activeKind === 'sub') return data.activeParentId
+  return data.branches[0] && data.branches[0].id
+}
 
 const START_BRANCHES = [
   {
@@ -238,52 +250,19 @@ Page({
   },
 
   refreshPlan() {
-    const quota = Ent.getQuota()
-    this.setData({
-      isMember: Ent.isMember(),
-      quotaLeft: quota.remaining,
-      quotaLimit: quota.limit
-    })
+    CanvasActions.refreshPlan(this)
   },
 
   ensureQuota() {
-    const result = Ent.consume()
-    if (result.ok) {
-      this.setData({ quotaLeft: result.quota.remaining })
-      return true
-    }
-    const paywall = Ent.getPaywallContent()
-    wx.showModal({
-      title: paywall.title,
-      content: paywall.content,
-      showCancel: paywall.showCancel,
-      confirmText: paywall.confirmText,
-      cancelText: paywall.cancelText,
-      success: (res) => {
-        if (res.confirm) {
-          if (paywall.action === 'survey') this.openSurvey()
-          else if (paywall.action === 'member') this.openMember()
-        } else if (res.cancel && paywall.action === 'survey') {
-          this.openMember()
-        }
-      }
-    })
-    this.refreshPlan()
-    return false
+    return CanvasActions.ensureQuota(this)
   },
 
   openMember() {
-    wx.navigateTo({
-      url: '/pages/mobile/member/index',
-      fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
-    })
+    CanvasActions.openMember()
   },
 
   openSurvey() {
-    wx.navigateTo({
-      url: '/pages/mobile/survey/index',
-      fail: () => wx.showToast({ title: '打开调查失败，请重试', icon: 'none' })
-    })
+    CanvasActions.openSurvey()
   },
 
   onHide() {
@@ -308,7 +287,7 @@ Page({
       this.restore(draft.snapshot)
       this.setData({ saveState: '已恢复本地草稿' })
       return true
-    } catch (err) {
+    } catch {
       // Local draft is best-effort; keep the default map when storage is unavailable.
       return false
     }
@@ -328,7 +307,8 @@ Page({
         savedAt: Date.now()
       })
       if (notify !== false) this.setData({ saveState: '已保存到本地草稿' })
-    } catch (err) {
+    } catch {
+      // 本地草稿保存失败时只更新状态文案，不打断编辑。
       if (notify !== false) this.setData({ saveState: '本地保存失败' })
     }
   },
@@ -347,9 +327,7 @@ Page({
         onPeers: (peers) => {
           this.setData({
             collabPeers: peers,
-            collabStatus: peers > 1
-              ? '实时协作 · ' + peers + ' 人在线'
-              : (this._collab && this._collab.isOnline() ? '实时协作已连接 · 等待他人加入' : '同设备多窗口待连接')
+            collabStatus: collabPeersText(peers, this._collab && this._collab.isOnline())
           })
         },
         onStatus: (status, detail) => {
@@ -481,7 +459,8 @@ Page({
       if (room.rev <= this._lastRemoteRev) return
       this._lastRemoteRev = room.rev
       this.applyRemote(room.snapshot)
-    } catch (err) {
+    } catch {
+      // 同设备同步是增强能力，读取失败时退回单人状态。
       this.setData({ collabPeers: 1, collabStatus: '同设备多窗口待连接' })
     }
   },
@@ -1380,11 +1359,7 @@ Page({
 
   aiExpand() {
     if (this.data.aiBusy) return
-    const targetId = this.data.activeKind === 'branch'
-      ? this.data.activeId
-      : this.data.activeKind === 'sub'
-        ? this.data.activeParentId
-        : (this.data.branches[0] && this.data.branches[0].id)
+    const targetId = resolveAiTarget(this.data)
     if (!targetId) return
     const branch = this.getBranch(targetId)
     if (!branch) return
@@ -1434,7 +1409,7 @@ Page({
       Ent.refund()
       this.refreshPlan()
       this.setData({ aiBusy: false, aiReady: AI.hasKey() })
-      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 暂不可用，请稍后再试')
+      const message = AI.errorMessage(err)
       wx.showToast({ title: message, icon: 'none' })
     })
   },
@@ -1496,7 +1471,9 @@ Page({
       Ent.refund()
       this.refreshPlan()
       this.setData({ aiBusy: false, aiReady: AI.hasKey(), saveState: '已保存到本地草稿' })
-      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 生成失败，保留示例结构')
+      let message = 'AI 生成失败，保留示例结构'
+      if (err && err.code === 'NO_KEY') message = '请先连接 AI Key'
+      else if (err && err.statusCode === 429) message = 'AI 排队中，请稍后重试'
       wx.showToast({ title: message, icon: 'none' })
     })
   },
@@ -1726,7 +1703,8 @@ Page({
             try {
               wx.removeStorageSync(this._draftKey)
               wx.showToast({ title: '本地草稿已删除', icon: 'none' })
-            } catch (err) {
+            } catch {
+              // 键不存在或存储不可用时都按删除失败提示。
               wx.showToast({ title: '删除失败', icon: 'none' })
             }
           }

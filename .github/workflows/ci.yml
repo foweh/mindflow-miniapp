@@ -48,6 +48,15 @@ jobs:
             exit 1
           fi
 
+      - name: 严格静态审计
+        run: |
+          if [ -f package.json ] && grep -q '"audit"' package.json; then
+            npm run audit
+          else
+            echo "::error::缺少 audit 脚本，无法执行严格审计门禁。"
+            exit 1
+          fi
+
       - name: 语法检查 node --check
         run: |
           set -e

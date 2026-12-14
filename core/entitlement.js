@@ -17,7 +17,8 @@ function read(key, fallback) {
   try {
     const value = wx.getStorageSync(key)
     return value || fallback
-  } catch (err) {
+  } catch {
+    // 本机缓存不可读时回退默认值，不阻塞页面渲染。
     return fallback
   }
 }
@@ -26,7 +27,8 @@ function write(key, value) {
   try {
     wx.setStorageSync(key, value)
     return true
-  } catch (err) {
+  } catch {
+    // 存储配额满或隐私模式：调用方按“未保存”处理。
     return false
   }
 }
@@ -39,7 +41,11 @@ function getMembership() {
 
 function saveMembership(membership) {
   if (!membership) {
-    try { wx.removeStorageSync(MEMBER_KEY) } catch (err) {}
+    try {
+      wx.removeStorageSync(MEMBER_KEY)
+    } catch (err) {
+      // 删除失败说明本来就没有可删的键，忽略。
+    }
     return false
   }
   return write(MEMBER_KEY, membership)

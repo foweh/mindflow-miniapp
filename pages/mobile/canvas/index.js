@@ -4,6 +4,7 @@ const Export = require('../../../core/export-image')
 const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
 const { findTemplate, buildSeed } = require('../../../core/templates')
 const Ent = require('../../../core/entitlement')
+const CanvasActions = require('../../../core/canvas-actions')
 const Reporter = require('../../../core/error-report')
 
 const DRAFT_PREFIX = 'mindflow_mobile_draft_v1_'
@@ -105,7 +106,9 @@ Page({
           branches: draft.snapshot.branches
         })
       }
-    } catch (err) {}
+    } catch (err) {
+      // 草稿损坏或存储不可读时保留默认画布，不阻塞用户。
+    }
   },
 
   flushDraft() {
@@ -119,7 +122,9 @@ Page({
         },
         savedAt: Date.now()
       })
-    } catch (err) {}
+    } catch (err) {
+      // 自动保存失败不打断编辑，下一次操作会继续尝试。
+    }
   },
 
   back() {
@@ -220,52 +225,19 @@ Page({
   },
 
   refreshPlan() {
-    const quota = Ent.getQuota()
-    this.setData({
-      isMember: Ent.isMember(),
-      quotaLeft: quota.remaining,
-      quotaLimit: quota.limit
-    })
+    CanvasActions.refreshPlan(this)
   },
 
   ensureQuota() {
-    const result = Ent.consume()
-    if (result.ok) {
-      this.setData({ quotaLeft: result.quota.remaining })
-      return true
-    }
-    const paywall = Ent.getPaywallContent()
-    wx.showModal({
-      title: paywall.title,
-      content: paywall.content,
-      showCancel: paywall.showCancel,
-      confirmText: paywall.confirmText,
-      cancelText: paywall.cancelText,
-      success: (res) => {
-        if (res.confirm) {
-          if (paywall.action === 'survey') this.openSurvey()
-          else if (paywall.action === 'member') this.openMember()
-        } else if (res.cancel && paywall.action === 'survey') {
-          this.openMember()
-        }
-      }
-    })
-    this.refreshPlan()
-    return false
+    return CanvasActions.ensureQuota(this)
   },
 
   openMember() {
-    wx.navigateTo({
-      url: '/pages/mobile/member/index',
-      fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
-    })
+    CanvasActions.openMember()
   },
 
   openSurvey() {
-    wx.navigateTo({
-      url: '/pages/mobile/survey/index',
-      fail: () => wx.showToast({ title: '打开调查失败，请重试', icon: 'none' })
-    })
+    CanvasActions.openSurvey()
   },
 
   aiExpand() {
@@ -319,8 +291,7 @@ Page({
       Ent.refund()
       this.refreshPlan()
       this.setData({ aiBusy: false, aiReady: AI.hasKey() })
-      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' :
-        (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 暂不可用')
+      const message = AI.errorMessage(err)
       wx.showToast({ title: message, icon: 'none' })
     })
   },
@@ -362,7 +333,7 @@ Page({
       Ent.refund()
       this.refreshPlan()
       this.setData({ aiBusy: false, aiReady: AI.hasKey() })
-      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : 'AI 生成失败，保留示例'
+      const message = AI.errorMessage(err, 'AI 生成失败，保留示例')
       wx.showToast({ title: message, icon: 'none' })
     })
   },

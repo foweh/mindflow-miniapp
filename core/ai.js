@@ -7,6 +7,20 @@ const RETRY_BASE_MS = 1600
 const RETRY_BACKOFF_FACTOR = 3
 const RETRY_BACKOFF_CAP = 8000
 
+/** @typedef {Error & { code?: string, statusCode?: number }} AppError */
+
+/**
+ * 统一构造带业务码的错误，避免在调用点反复挂字段。
+ * @param {string} message
+ * @param {string} code
+ * @returns {AppError}
+ */
+function makeError(message, code) {
+  const error = /** @type {AppError} */ (new Error(message))
+  error.code = code
+  return error
+}
+
 function getKey() {
   try {
     return String(wx.getStorageSync(KEY_STORAGE) || '').trim()
@@ -58,9 +72,7 @@ function ensureKey() {
   if (key) return Promise.resolve(key)
   return requestKey().then((next) => {
     if (!next) {
-      const error = new Error('NO_KEY')
-      error.code = 'NO_KEY'
-      throw error
+      throw makeError('NO_KEY', 'NO_KEY')
     }
     return next
   })
@@ -97,31 +109,32 @@ function request(messages, options, attempt) {
       },
       success: (res) => {
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          const error = new Error('GLM_HTTP_' + res.statusCode)
-          error.code = 'HTTP'
+          const error = makeError('GLM_HTTP_' + res.statusCode, 'HTTP')
           error.statusCode = res.statusCode
           reject(error)
           return
         }
+        /** @type {any} */
         let body = res.data
         if (typeof body === 'string') {
-          try { body = JSON.parse(body) } catch (err) { body = null }
+          try {
+            body = JSON.parse(body)
+          } catch (err) {
+            // 非 JSON 响应按空对象处理，交给下面的 GLM_EMPTY 分支报错。
+            body = null
+          }
         }
         body = body && typeof body === 'object' ? body : {}
         const content = body.choices && body.choices[0] &&
           body.choices[0].message && body.choices[0].message.content
         if (!content) {
-          const error = new Error('GLM_EMPTY')
-          error.code = 'EMPTY'
-          reject(error)
+          reject(makeError('GLM_EMPTY', 'EMPTY'))
           return
         }
         resolve(String(content))
       },
       fail: (err) => {
-        const error = new Error(err && err.errMsg ? err.errMsg : 'GLM_NETWORK')
-        error.code = 'NETWORK'
-        reject(error)
+        reject(makeError(err && err.errMsg ? err.errMsg : 'GLM_NETWORK', 'NETWORK'))
       }
     })
   })).catch((err) => {
@@ -141,16 +154,12 @@ function extractJson(text) {
   const start = cleaned.indexOf('{')
   const end = cleaned.lastIndexOf('}')
   if (start < 0 || end <= start) {
-    const error = new Error('GLM_NOT_JSON')
-    error.code = 'NOT_JSON'
-    throw error
+    throw makeError('GLM_NOT_JSON', 'NOT_JSON')
   }
   try {
     return JSON.parse(cleaned.slice(start, end + 1))
   } catch (err) {
-    const error = new Error('GLM_PARSE')
-    error.code = 'PARSE'
-    throw error
+    throw makeError('GLM_PARSE', 'PARSE')
   }
 }
 
@@ -177,10 +186,12 @@ function pickText(item, maxLength) {
   return cleanText(item.text || item.name || item.title, maxLength)
 }
 
+function asArray(value) {
+  return Array.isArray(value) ? value : []
+}
+
 function normalizeMap(raw) {
-  const list = Array.isArray(raw && raw.branches)
-    ? raw.branches
-    : (Array.isArray(raw) ? raw : [])
+  const list = Array.isArray(raw && raw.branches) ? raw.branches : asArray(raw)
   const branches = []
   list.forEach((item) => {
     const text = pickText(item, 18)
@@ -193,25 +204,19 @@ function normalizeMap(raw) {
     branches.push({ text, subs })
   })
   if (branches.length < 2) {
-    const error = new Error('GLM_BRANCHES_EMPTY')
-    error.code = 'BRANCHES_EMPTY'
-    throw error
+    throw makeError('GLM_BRANCHES_EMPTY', 'BRANCHES_EMPTY')
   }
   return { branches: branches.slice(0, 6) }
 }
 
 function normalizeSubs(raw) {
-  const list = Array.isArray(raw && raw.subs)
-    ? raw.subs
-    : (Array.isArray(raw && raw.children) ? raw.children : [])
+  const list = Array.isArray(raw && raw.subs) ? raw.subs : asArray(raw && raw.children)
   const subs = list
     .map((item) => pickText(item, 20))
     .filter(Boolean)
     .slice(0, 6)
   if (subs.length < 1) {
-    const error = new Error('GLM_SUBS_EMPTY')
-    error.code = 'SUBS_EMPTY'
-    throw error
+    throw makeError('GLM_SUBS_EMPTY', 'SUBS_EMPTY')
   }
   return subs
 }
@@ -269,6 +274,12 @@ function expandBranch(input) {
     .then((text) => normalizeSubs(extractJson(text)))
 }
 
+function errorMessage(err, fallback) {
+  if (err && err.code === 'NO_KEY') return '请先连接 AI Key'
+  if (err && err.statusCode === 429) return 'AI 排队中，请稍后重试'
+  return fallback || 'AI 暂不可用'
+}
+
 module.exports = {
   getKey,
   hasKey,
@@ -279,5 +290,6 @@ module.exports = {
   normalizeMap,
   normalizeSubs,
   generateMap,
-  expandBranch
+  expandBranch,
+  errorMessage
 }

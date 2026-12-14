@@ -13,15 +13,30 @@ const Ent = require('./entitlement')
 
 const API_KEY = 'mindflow_pay_api'
 
+function makeError(message) {
+  return new Error(message)
+}
+
+function grantPaidOrder(order) {
+  const paid = Mem.confirmPay(order)
+  if (!paid.ok) throw makeError(paid.error.message)
+  const granted = Ent.grantOrder(order)
+  if (!granted.ok) throw makeError(granted.error.message)
+  return { order, membership: granted.membership }
+}
+
 function getApi() {
   try {
     const stored = String(wx.getStorageSync(API_KEY) || '').trim()
     if (stored) return stored.replace(/\/$/, '')
-  } catch (err) {}
+  } catch (err) {
+    // 本机未配置支付地址，继续读全局配置。
+  }
   try {
     const app = getApp()
     return String((app && app.globalData && app.globalData.payApi) || '').replace(/\/$/, '')
-  } catch (err) {
+  } catch {
+    // App 尚未初始化时按未配置处理。
     return ''
   }
 }
@@ -38,7 +53,8 @@ function getPlatform() {
     // 否则模拟器会被误伤成「不可购买」。真机 iOS 的 platform 才是 ios。
     if (platform === 'ios') return 'ios'
     return 'android'
-  } catch (err) {
+  } catch {
+    // 取不到平台信息时按 Android 处理，iOS 的下单限制由服务端兜底。
     return 'android'
   }
 }
@@ -61,11 +77,13 @@ function request(path, data) {
       header: { 'Content-Type': 'application/json' },
       data,
       success: (res) => {
-        if (res.statusCode < 200 || res.statusCode >= 300 || !res.data || res.data.ok !== true) {
-          reject(new Error((res.data && res.data.message) || 'PAY_ORDER_FAILED'))
+        /** @type {any} */
+        const body = res.data
+        if (res.statusCode < 200 || res.statusCode >= 300 || !body || body.ok !== true) {
+          reject(new Error((body && body.message) || 'PAY_ORDER_FAILED'))
           return
         }
-        resolve(res.data)
+        resolve(body)
       },
       fail: (err) => reject(new Error((err && err.errMsg) || 'PAY_NETWORK'))
     })
@@ -93,17 +111,11 @@ function payWithWechat(order) {
         signType: params.signType || 'RSA',
         paySign: params.paySign,
         success: () => {
-          const paid = Mem.confirmPay(order)
-          if (!paid.ok) {
-            reject(new Error(paid.error.message))
-            return
+          try {
+            resolve(grantPaidOrder(order))
+          } catch (err) {
+            reject(err)
           }
-          const granted = Ent.grantOrder(order)
-          if (!granted.ok) {
-            reject(new Error(granted.error.message))
-            return
-          }
-          resolve({ order, membership: granted.membership })
         },
         fail: (err) => {
           Mem.failPay(order)
@@ -127,17 +139,11 @@ function activateTrial(order) {
       return
     }
     setTimeout(() => {
-      const paid = Mem.confirmPay(order)
-      if (!paid.ok) {
-        reject(new Error(paid.error.message))
-        return
+      try {
+        resolve(grantPaidOrder(order))
+      } catch (err) {
+        reject(err)
       }
-      const granted = Ent.grantOrder(order)
-      if (!granted.ok) {
-        reject(new Error(granted.error.message))
-        return
-      }
-      resolve({ order, membership: granted.membership })
     }, 600)
   })
 }
@@ -146,7 +152,8 @@ function setApi(url) {
   try {
     wx.setStorageSync(API_KEY, String(url || '').trim())
     return true
-  } catch (err) {
+  } catch {
+    // 存储不可用时返回 false，由设置页提示“保存失败”。
     return false
   }
 }

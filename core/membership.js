@@ -89,7 +89,8 @@ function isActive(m, now) {
 function status(m, now) {
   if (!m) return 'none'
   if (m.type === 'lifetime') return 'lifetime'
-  return m.expireAt > (now == null ? Date.now() : now) ? m.type : 'expired'
+  const ts = now == null ? Date.now() : now
+  return m.expireAt > ts ? m.type : 'expired'
 }
 
 function daysLeft(m, now) {

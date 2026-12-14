@@ -1,5 +1,6 @@
 const WebSocket = require('ws')
 const URL = process.env.URL || 'ws://127.0.0.1:8787'
+const TOKEN = process.env.COLLAB_TOKEN || ''
 const room = 'SMOKE-' + Date.now().toString(36)
 const results = []
 
@@ -23,14 +24,14 @@ function open(name) {
 
 async function main() {
   const a = await open('A')
-  a.send(JSON.stringify({ type: 'join', room, clientId: 'A', name: '甲', snapshot: { v: 1 } }))
+  a.send(JSON.stringify({ type: 'join', room, clientId: 'A', name: '甲', token: TOKEN, snapshot: { v: 1 } }))
   await wait(200)
   const aJoined = a.messages.find((m) => m.type === 'joined')
   if (!aJoined || aJoined.peers !== 1) throw new Error('A join failed')
   results.push('A joined, peers=1')
 
   const b = await open('B')
-  b.send(JSON.stringify({ type: 'join', room, clientId: 'B', name: '乙', snapshot: { v: 1 } }))
+  b.send(JSON.stringify({ type: 'join', room, clientId: 'B', name: '乙', token: TOKEN, snapshot: { v: 1 } }))
   await wait(300)
   const bJoined = b.messages.find((m) => m.type === 'joined')
   if (!bJoined || !bJoined.snapshot || bJoined.snapshot.v !== 1) throw new Error('B did not receive snapshot')

@@ -3,6 +3,20 @@ const Ent = require('../../../core/entitlement')
 const Payment = require('../../../core/payment')
 const Reporter = require('../../../core/error-report')
 
+function validityText(type) {
+  return type === 'monthly' ? '30 天有效' : '永久有效'
+}
+
+function confirmContent(product, trial) {
+  const quota = '，每天 ' + product.quota + ' 次'
+  if (trial) {
+    return product.name + ' ¥' + product.priceText + '，' + validityText(product.type) + quota +
+      '。\n当前为内测环境，确认后立即开通，不产生扣款。'
+  }
+  return '将支付 ¥' + product.priceText + ' 开通' + product.name + quota +
+    '。支付成功后立即生效，不自动续费。'
+}
+
 const BENEFITS = [
   {
     title: '单月 200 次 / 天',
@@ -145,9 +159,7 @@ Page({
     const trial = mode !== 'wechat'
     wx.showModal({
       title: product.type === 'monthly' ? '确认开通单月会员' : '确认买断永久会员',
-      content: trial
-        ? product.name + ' ¥' + product.priceText + '，' + (product.type === 'monthly' ? '30 天有效' : '永久有效') + '，每天 ' + product.quota + ' 次。\n当前为内测环境，确认后立即开通，不产生扣款。'
-        : '将支付 ¥' + product.priceText + ' 开通' + product.name + '，每天 ' + product.quota + ' 次。支付成功后立即生效，不自动续费。',
+      content: confirmContent(product, trial),
       confirmText: trial ? '确认开通' : '确认支付',
       cancelText: '再想想',
       success: (res) => {

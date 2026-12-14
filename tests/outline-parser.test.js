@@ -227,3 +227,18 @@ test('性能：500–2000 字文本解析耗时低于 100ms', () => {
   assert.equal(first.error, undefined)
   assert.ok(average < 100, '平均解析耗时应低于 100ms，实测 ' + average.toFixed(2) + 'ms')
 })
+
+test('恶意长串不会触发表格式回溯卡死', () => {
+  const samples = [
+    '1.'.repeat(8000),
+    '（一）'.repeat(4000),
+    '一、'.repeat(6000)
+  ]
+  samples.forEach((text) => {
+    const start = performance.now()
+    const result = parseOutline(text)
+    const elapsed = performance.now() - start
+    assert.ok(result, '解析器必须返回结果')
+    assert.ok(elapsed < 200, '恶意输入解析耗时应低于 200ms，实测 ' + elapsed.toFixed(2) + 'ms')
+  })
+})

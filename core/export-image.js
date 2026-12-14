@@ -138,7 +138,7 @@ function layoutBranch(branch, theme, maxCardW) {
  * 计算分享图版式（纯设计像素坐标）。
  * @param {object} model normalizeModel 产出的模型
  * @param {object} theme resolveTheme 产出的主题
- * @param {{ designWidth: number }} options
+ * @param {{ designWidth: number, showWatermark?: boolean }} options
  */
 function computeShareLayout(model, theme, options) {
   const layout = theme.layout

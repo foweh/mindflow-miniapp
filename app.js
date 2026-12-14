@@ -1,5 +1,17 @@
 const Reporter = require('./core/error-report')
 
+function resolveDeviceMode(isPC, isTablet) {
+  if (isPC) return 'pc'
+  if (isTablet) return 'tablet'
+  return 'mobile'
+}
+
+function deviceLabelOf(mode) {
+  if (mode === 'pc') return '电脑'
+  if (mode === 'tablet') return '平板'
+  return '手机'
+}
+
 App({
   globalData: {
     isPC: false,
@@ -41,18 +53,22 @@ App({
 
     try {
       device = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()
-    } catch (e) {}
+    } catch (e) {
+      // 旧基础库或隐私模式下取不到设备信息，保留空对象走默认值。
+    }
 
     try {
       win = wx.getWindowInfo ? wx.getWindowInfo() : device
-    } catch (e) {}
+    } catch (e) {
+      // 窗口信息不可用时退回设备信息，再退回 375×667 默认值。
+    }
 
     const platform = device.platform || ''
     const width = win.windowWidth || 375
     const isPC = ['windows', 'mac', 'ohos_pc'].indexOf(platform) > -1
     const isTablet = !isPC && width >= 700
-    const deviceMode = isPC ? 'pc' : (isTablet ? 'tablet' : 'mobile')
-    const deviceLabel = deviceMode === 'pc' ? '电脑' : (deviceMode === 'tablet' ? '平板' : '手机')
+    const deviceMode = resolveDeviceMode(isPC, isTablet)
+    const deviceLabel = deviceLabelOf(deviceMode)
 
     return {
       platform,

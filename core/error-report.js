@@ -31,7 +31,8 @@ function read(key, fallback) {
   try {
     const value = wx.getStorageSync(key)
     return value || fallback
-  } catch (err) {
+  } catch {
+    // 本机缓存不可读时返回调用方给的默认值。
     return fallback
   }
 }
@@ -40,7 +41,8 @@ function write(key, value) {
   try {
     wx.setStorageSync(key, value)
     return true
-  } catch (err) {
+  } catch {
+    // 存储失败不能影响主流程，异常记录退化为内存态。
     return false
   }
 }
@@ -49,11 +51,14 @@ function getApi() {
   try {
     const stored = String(wx.getStorageSync(API_KEY) || '').trim()
     if (stored) return stored.replace(/\/$/, '')
-  } catch (err) {}
+  } catch (err) {
+    // 本机未配置上报地址，继续尝试全局配置。
+  }
   try {
     const app = getApp()
     return String((app && app.globalData && app.globalData.reportApi) || '').replace(/\/$/, '')
-  } catch (err) {
+  } catch {
+    // App 尚未初始化时没有全局配置，按未配置处理。
     return ''
   }
 }
@@ -107,7 +112,8 @@ function currentPage() {
       options: safe(page.options || {}),
       data: safe(page.data || {})
     }
-  } catch (err) {
+  } catch {
+    // 页面栈在启动早期或页面卸载后可能不可用。
     return null
   }
 }
@@ -116,17 +122,25 @@ function deviceInfo() {
   const out = {}
   try {
     out.device = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()
-  } catch (err) {}
+  } catch (err) {
+    // 旧基础库取不到设备信息时留空，报告里会显示为缺省。
+  }
   try {
     out.window = wx.getWindowInfo ? wx.getWindowInfo() : {}
-  } catch (err) {}
+  } catch (err) {
+    // 窗口信息不可用不阻塞异常上报。
+  }
   try {
     out.app = wx.getAppBaseInfo ? wx.getAppBaseInfo() : {}
-  } catch (err) {}
+  } catch (err) {
+    // 基础库过低时没有 getAppBaseInfo，保持空对象。
+  }
   try {
     const account = wx.getAccountInfoSync ? wx.getAccountInfoSync() : null
     out.version = account && account.miniProgram ? account.miniProgram.version : ''
-  } catch (err) {}
+  } catch (err) {
+    // 未登录或隐私模式下拿不到版本号，不影响现场采集。
+  }
   return safe(out)
 }
 
@@ -230,6 +244,7 @@ function ask(report) {
       }
     })
   } catch (err) {
+    // 弹窗被系统禁用时仍保留已保存的报告。
     update(report)
   }
 }
@@ -242,7 +257,8 @@ function capture(error, source) {
     report = build(error, source)
     save(report)
     send(report)
-  } catch (err) {
+  } catch {
+    // 采集本身失败时不能递归上报，返回 null 让调用方继续。
     return null
   } finally {
     capturing = false
@@ -268,7 +284,8 @@ function clear() {
   try {
     wx.removeStorageSync(REPORT_KEY)
     return true
-  } catch (err) {
+  } catch {
+    // 存储不可用或键不存在，按清空失败返回。
     return false
   }
 }
@@ -277,6 +294,7 @@ function stringify(report) {
   try {
     return JSON.stringify(report, null, 2)
   } catch (err) {
+    // 循环引用等无法序列化时退回 String，至少保留可读信息。
     return String(report)
   }
 }
@@ -285,7 +303,8 @@ function setApi(url) {
   try {
     wx.setStorageSync(API_KEY, String(url || '').trim())
     return true
-  } catch (err) {
+  } catch {
+    // 配置写入失败由调用方提示，不静默改全局状态。
     return false
   }
 }

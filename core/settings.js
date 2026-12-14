@@ -13,6 +13,7 @@ function getSettings() {
   try {
     stored = wx.getStorageSync(SETTINGS_KEY) || {}
   } catch (err) {
+    // 本机缓存不可读时回退默认设置，不阻塞启动。
     stored = {}
   }
   return Object.assign({}, DEFAULTS, stored)
@@ -23,7 +24,8 @@ function saveSettings(patch) {
   try {
     wx.setStorageSync(SETTINGS_KEY, next)
     return true
-  } catch (err) {
+  } catch {
+    // 配额满或存储不可用时由调用方提示保存失败。
     return false
   }
 }
@@ -33,7 +35,9 @@ function vibrate() {
   if (!settings.haptic) return
   try {
     wx.vibrateShort({ type: 'light' })
-  } catch (err) {}
+  } catch {
+    // 部分机型不支持短震动，静默跳过。
+  }
 }
 
 module.exports = {

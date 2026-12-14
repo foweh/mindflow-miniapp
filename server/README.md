@@ -16,6 +16,15 @@ npm start
 ws://127.0.0.1:8787
 ```
 
+如果设置了环境变量 `COLLAB_TOKEN`，客户端 `join` 消息必须带同一个 `token`，否则服务端返回 `unauthorized`：
+
+```powershell
+$env:COLLAB_TOKEN='换成一串随机值'
+npm start
+```
+
+这只是最小共享密钥，不等于完整鉴权；生产环境仍应使用登录态换取房间级短期 token，并在网关层做限流。
+
 健康检查：
 
 ```text
@@ -38,11 +47,17 @@ wx.setStorageSync('mindflow_collab_url', 'ws://192.168.1.8:8787')
 
 正式发布必须使用 `wss://`，并在小程序后台把域名加入 **socket 合法域名**。
 
+如果服务端开了 `COLLAB_TOKEN`，小程序端也要写同一串值：
+
+```js
+wx.setStorageSync('mindflow_collab_token', '与服务端一致的随机值')
+```
+
 ## 协议
 
 | 方向 | 消息 | 说明 |
 | --- | --- | --- |
-| 客户端 → 服务 | `{type:"join", room, clientId, name, snapshot}` | 加入房间 |
+| 客户端 → 服务 | `{type:"join", room, clientId, name, token?, snapshot}` | 加入房间；服务端配置 `COLLAB_TOKEN` 时 `token` 必填 |
 | 服务 → 客户端 | `{type:"joined", rev, peers, snapshot}` | 返回当前快照与在线数 |
 | 客户端 → 服务 | `{type:"update", snapshot}` | 推送最新整图 |
 | 服务 → 其他端 | `{type:"state", rev, by, peers, snapshot}` | 广播给房间内其他人 |

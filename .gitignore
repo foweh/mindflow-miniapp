@@ -6,3 +6,4 @@ project.miniapp.json
 i18n/
 miniapp/
 artifacts/
+.audit/

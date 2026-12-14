@@ -9,7 +9,9 @@
 - 双档会员：`MF-L-199` 19.9 元永久买断 / 每天 100 次；`MF-M-99` 9.9 元单月 / 30 天 / 每天 200 次；两档都不自动续费，单月会员可再买断。
 - 使用调查：`core/survey.js` + `pages/mobile/survey`，5 题单选与选填备注，提交后今日 +3 次，每天只能领一次；奖励仅免费档生效。
 - 异常上报：`core/error-report.js` + `pages/mobile/reports`，采集最近 40 条操作、页面数据、机型与错误栈；用户补充「刚才点了什么」后 +3 次；`reportApi` 为空时只存本机。会员额度固定为 200 / 100，不叠加调查或异常奖励。
-- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 63/63 通过。
+- `tests/entitlement.test.js`、`tests/survey.test.js`；`npm test` 全量 72/72 通过。
+- 严格审计工具链：`eslint.audit.config.js`（SonarJS + security）、`tsconfig.audit.json`（`checkJs`）、`jscpd` 重复代码阈值、`madge` 循环依赖、`npm audit` 依赖漏洞；`npm run audit` 与 `npm run verify` 已串联。
+- `core/canvas-actions.js`：抽出手机/PC 共用的额度刷新、扣减、调查/会员引导；`tests/canvas-actions.test.js` 覆盖有额度、额度耗尽、调查确认与取消四条路径。
 - `core/canvas-model.js`：把 PC 画布的连线几何、大纲行、节点/字数统计、快照深拷贝抽成纯函数；`tests/canvas-model.test.js` 覆盖 6 条边界。
 - 工程化门禁：`npm run test:coverage` 对 `core/**` 设行 75% / 分支 70% / 函数 75% 门槛，`npm run verify` 串联 lint、密钥扫描、单测与覆盖率；CI 使用 Node 22 并执行同一门槛。
 - `tests/ai-normalize.test.js`：16 条单测覆盖 `extractJson / cleanText / normalizeMap / normalizeSubs`。
@@ -22,6 +24,8 @@
 - 会员/额度/调查/异常报告仍存本机缓存；配置 `payApi` 后才走真实微信支付。
 - 开源整理：手机/PC 首页昵称改为读取 `Settings.nickname`，默认显示「同学」；移除文档与演示页中的个人姓名、本地绝对路径；`project.private.config.json` 取消跟踪并加入 `.gitignore`。
 - 新增 `LICENSE`（MIT）、`CONTRIBUTING.md`、`SECURITY.md`、`.gitattributes`，README 增加界面预览与开源状态说明。
+- 审计收口：SonarJS/security 从 49 项降到 0；TypeScript `checkJs` 从 22 个错误降到 0；重复代码从 2.08% 降到 0.79%；移除未使用且带漏洞的 `miniprogram-automator`，`npm audit` 0 漏洞。
+- 协作服务补房间号/客户端 ID/昵称长度限制、快照类型与体积校验、可选 `COLLAB_TOKEN` 共享密钥；协议与部署说明同步更新。
 
 ### Fixed
 

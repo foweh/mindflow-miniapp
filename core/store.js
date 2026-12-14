@@ -10,7 +10,8 @@ function listKeys() {
   try {
     const info = wx.getStorageInfoSync()
     return info.keys || []
-  } catch (err) {
+  } catch {
+    // 存储信息不可读时按空列表处理，页面显示空态。
     return []
   }
 }
@@ -19,6 +20,7 @@ function readStorage(key) {
   try {
     return wx.getStorageSync(key)
   } catch (err) {
+    // 单键读取失败不影响其它草稿。
     return null
   }
 }
@@ -27,7 +29,8 @@ function writeStorage(key, value) {
   try {
     wx.setStorageSync(key, value)
     return true
-  } catch (err) {
+  } catch {
+    // 配额满或存储不可用时返回 false，由调用方提示。
     return false
   }
 }
@@ -35,7 +38,9 @@ function writeStorage(key, value) {
 function removeStorage(key) {
   try {
     wx.removeStorageSync(key)
-  } catch (err) {}
+  } catch (err) {
+    // 删除失败通常表示键不存在，按已删除处理。
+  }
 }
 
 function draftIdFromKey(key) {

@@ -1,14 +1,95 @@
 'use strict'
 
 const MAX_CHARS = 20000
+const CN_NUMERALS = '一二三四五六七八九十百'
+const HEADING_MARKS = 4
 
-const HEADING_RE = /^(#{1,4})\s+(.+)$/
-const BULLET_RE = /^[-*+]\s+(.+)$/
-const ORDERED_DOTTED_RE = /^(\d+(?:\.\d+)+)[.、)]?\s+(.+)$/
-const ORDERED_SIMPLE_RE = /^(\d+)[.、)]\s+(.+)$/
-const CN_PAREN_RE = /^（[一二三四五六七八九十百]+）\s*(.+)$/
-const CN_DUN_RE = /^[一二三四五六七八九十百]+、\s*(.+)$/
-const CN_DIGIT_DUN_RE = /^\d+、\s*(.+)$/
+function isDigit(ch) {
+  return ch >= '0' && ch <= '9'
+}
+
+function isSpace(ch) {
+  return ch === ' ' || ch === '\t'
+}
+
+function matchHeading(line) {
+  let level = 0
+  while (level < HEADING_MARKS && line.charAt(level) === '#') level += 1
+  if (!level || !isSpace(line.charAt(level))) return null
+  const text = stripInline(line.slice(level + 1))
+  if (!text) return null
+  return { text, level: level - 1, kind: 'heading' }
+}
+
+function matchBullet(line) {
+  if ('-*+'.indexOf(line.charAt(0)) === -1 || !isSpace(line.charAt(1))) return null
+  const text = stripInline(line.slice(2))
+  if (!text) return null
+  return { text, level: 1, kind: 'bullet' }
+}
+
+function matchCnParen(line) {
+  if (line.charAt(0) !== '（') return null
+  const end = line.indexOf('）')
+  if (end < 1) return null
+  const inner = line.slice(1, end)
+  if (!inner || inner.split('').some((ch) => CN_NUMERALS.indexOf(ch) === -1)) return null
+  let start = end + 1
+  while (isSpace(line.charAt(start))) start += 1
+  const text = stripInline(line.slice(start))
+  if (!text) return null
+  return { text, level: 2, kind: 'cn-index' }
+}
+
+function matchCnDun(line) {
+  let i = 0
+  while (i < line.length && CN_NUMERALS.indexOf(line.charAt(i)) > -1) i += 1
+  if (!i || line.charAt(i) !== '、') return null
+  i += 1
+  while (isSpace(line.charAt(i))) i += 1
+  const text = stripInline(line.slice(i))
+  if (!text) return null
+  return { text, level: 1, kind: 'cn-index' }
+}
+
+function skipDigits(line, start) {
+  let i = start
+  while (i < line.length && isDigit(line.charAt(i))) i += 1
+  return i
+}
+
+function consumeOrderedDelimiter(line, start, level) {
+  const ch = line.charAt(start)
+  if (level === 1) {
+    if (ch !== '.' && ch !== '、' && ch !== ')') return -1
+    let i = start + 1
+    if (ch === '、') {
+      while (isSpace(line.charAt(i))) i += 1
+    } else if (!isSpace(line.charAt(i))) {
+      return -1
+    }
+    return i
+  }
+  if (ch === '.' || ch === '、' || ch === ')') {
+    return isSpace(line.charAt(start + 1)) ? start + 1 : -1
+  }
+  return isSpace(ch) ? start : -1
+}
+
+function matchOrdered(line) {
+  let i = skipDigits(line, 0)
+  if (!i) return null
+  let level = 1
+  while (line.charAt(i) === '.' && isDigit(line.charAt(i + 1))) {
+    level += 1
+    i = skipDigits(line, i + 2)
+  }
+  i = consumeOrderedDelimiter(line, i, level)
+  if (i < 0) return null
+  const text = stripInline(line.slice(i))
+  if (!text) return null
+  return { text, level, kind: 'ordered' }
+}
 
 const KIND_LABEL = {
   heading: 'markdown',
@@ -40,55 +121,18 @@ function measureIndent(line) {
   return Math.floor(spaces / 2)
 }
 
-function parseOrderedSegments(prefix) {
-  const segments = String(prefix).split('.')
-  return Math.max(1, segments.length)
-}
-
 function parseLine(rawLine) {
   const line = rawLine.trim()
   if (!line) return null
 
   const indentLevel = measureIndent(rawLine)
-  const heading = line.match(HEADING_RE)
-  if (heading) {
-    return { text: stripInline(heading[2]), level: heading[1].length - 1, kind: 'heading', indentLevel }
-  }
+  const match = matchHeading(line) ||
+    matchCnParen(line) ||
+    matchCnDun(line) ||
+    matchOrdered(line) ||
+    matchBullet(line)
 
-  const cnParen = line.match(CN_PAREN_RE)
-  if (cnParen) {
-    return { text: stripInline(cnParen[1]), level: 2, kind: 'cn-index', indentLevel }
-  }
-
-  const cnDun = line.match(CN_DUN_RE)
-  if (cnDun) {
-    return { text: stripInline(cnDun[1]), level: 1, kind: 'cn-index', indentLevel }
-  }
-
-  const orderedDotted = line.match(ORDERED_DOTTED_RE)
-  if (orderedDotted) {
-    return {
-      text: stripInline(orderedDotted[2]),
-      level: parseOrderedSegments(orderedDotted[1]),
-      kind: 'ordered',
-      indentLevel
-    }
-  }
-
-  const orderedSimple = line.match(ORDERED_SIMPLE_RE)
-  if (orderedSimple) {
-    return { text: stripInline(orderedSimple[2]), level: 1, kind: 'ordered', indentLevel }
-  }
-
-  const digitDun = line.match(CN_DIGIT_DUN_RE)
-  if (digitDun) {
-    return { text: stripInline(digitDun[1]), level: 1, kind: 'ordered', indentLevel }
-  }
-
-  const bullet = line.match(BULLET_RE)
-  if (bullet) {
-    return { text: stripInline(bullet[1]), level: 1 + indentLevel, kind: 'bullet', indentLevel }
-  }
+  if (match) return Object.assign({ indentLevel }, match)
 
   const text = stripInline(line)
   return text ? { text, level: 1 + indentLevel, kind: 'paragraph', indentLevel } : null
@@ -201,7 +245,8 @@ function parseOutline(text, options) {
       format: dominantFormat(entries)
     }
     return { root, stats }
-  } catch (err) {
+  } catch {
+    // 解析器对任意用户输入都不能抛到页面层，统一转成可展示的错误码。
     return { error: '解析失败，请检查文本后重试', code: 'PARSE' }
   }
 }

@@ -3,6 +3,7 @@ const { styles, recentMaps, templates } = require('../../../core/mock')
 const { parseOutline } = require('../../../core/outline-parser')
 const { treeToBranches, saveOutlineSeed } = require('../../../core/seed')
 const Settings = require('../../../core/settings')
+const Reporter = require('../../../core/error-report')
 
 Page({
   data: {
@@ -18,7 +19,8 @@ Page({
     activeTab: 'home'
   },
 
-  onLoad() {
+  onLoad(options) {
+    Reporter.page('mobile/home', options)
     this.setData({
       statusBarHeight: app.globalData.statusBarHeight || 20,
       nickname: Settings.getSettings().nickname || ''

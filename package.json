@@ -13,15 +13,26 @@
     "lint:fix": "eslint . --fix",
     "test": "node --test tests/*.test.js",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**/*.js\" --test-coverage-lines=75 --test-coverage-branches=70 --test-coverage-functions=75 tests/*.test.js",
-    "verify": "npm run lint && npm run test:coverage",
+    "audit:static": "eslint . -c eslint.audit.config.js && tsc -p tsconfig.audit.json",
+    "audit:cycles": "madge --circular --extensions js .",
+    "audit:dup": "jscpd . --ignore \"**/node_modules/**,**/.git/**,**/miniapp/**,**/.audit/**,**/docs/**\" --min-lines 10 --min-tokens 70 --threshold 3 --reporters console --output .audit/jscpd",
+    "audit:deps": "npm audit --registry=https://registry.npmjs.org --audit-level=high",
+    "audit": "npm run audit:static && npm run audit:cycles && npm run audit:dup && npm run audit:deps",
+    "verify": "npm run lint && npm run test:coverage && npm run audit",
     "fmt": "prettier --write \"**/*.js\"",
     "check-before-commit": "powershell -ExecutionPolicy Bypass -File scripts/check-before-commit.ps1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.12",
     "eslint": "^9.39.4",
+    "eslint-plugin-security": "^4.2.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
     "globals": "^15.15.0",
-    "miniprogram-automator": "^0.13.0",
-    "prettier": "^3.10.2"
+    "jscpd": "^5.4.3",
+    "madge": "^8.0.0",
+    "miniprogram-api-typings": "^5.3.2",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
   }
 }

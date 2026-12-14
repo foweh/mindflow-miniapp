@@ -1,9 +1,20 @@
 const URL_STORAGE = 'mindflow_collab_url'
+const TOKEN_STORAGE = 'mindflow_collab_token'
 
 function getServerUrl() {
   try {
     return String(wx.getStorageSync(URL_STORAGE) || '').trim()
   } catch (err) {
+    // 本地缓存不可用时按未配置处理，协作入口会提示“未配置服务器”。
+    return ''
+  }
+}
+
+function getToken() {
+  try {
+    return String(wx.getStorageSync(TOKEN_STORAGE) || '').trim()
+  } catch {
+    // 密钥不可读时按未配置处理；服务端未开鉴权时仍可连接。
     return ''
   }
 }
@@ -12,7 +23,8 @@ function setServerUrl(url) {
   try {
     wx.setStorageSync(URL_STORAGE, String(url || '').trim())
     return true
-  } catch (err) {
+  } catch {
+    // 存储失败时保留当前内存配置，由调用方提示用户。
     return false
   }
 }
@@ -24,6 +36,7 @@ function createClient(options) {
   let closed = false
   let joined = false
   let room = config.room || 'MF-8K2Q'
+  const token = config.token || getToken()
   let retryTimer = null
   let heartbeatTimer = null
   let retryCount = 0
@@ -41,20 +54,71 @@ function createClient(options) {
     try {
       task.send({ data: JSON.stringify(payload) })
       return true
-    } catch (err) {
+    } catch {
+      // 发送失败通常意味着连接已半关闭，交给 onClose/重连逻辑兜底。
       return false
+    }
+  }
+
+  function applySnapshot(snapshot, rev, peers) {
+    if (rev) lastRev = rev
+    if (snapshot && config.onSnapshot) config.onSnapshot(snapshot, rev, peers)
+    if (config.onPeers) config.onPeers(peers || 1)
+  }
+
+  function handleMessage(event) {
+    let msg = null
+    try {
+      msg = JSON.parse(String(event.data))
+    } catch (err) {
+      // 非 JSON 帧直接丢弃，不打断后续消息。
+      return
+    }
+    if (!msg || typeof msg !== 'object') return
+
+    if (msg.type === 'joined') {
+      joined = true
+      applySnapshot(msg.snapshot, msg.rev, msg.peers)
+      return
+    }
+    if (msg.type === 'state') {
+      if (msg.rev) lastRev = msg.rev
+      if (msg.by !== config.clientId) {
+        applySnapshot(msg.snapshot, msg.rev, msg.peers)
+      } else if (config.onPeers) {
+        config.onPeers(msg.peers || 1)
+      }
+      return
+    }
+    if (msg.type === 'presence') {
+      if (config.onPeers) config.onPeers(msg.peers || 1)
+      return
+    }
+    if (msg.type === 'error' && config.onStatus) {
+      config.onStatus('error', msg.message || '协作服务返回错误')
     }
   }
 
   function join() {
     if (!open) return
     const snapshot = snapshotProvider()
-    send({ type: 'join', room, clientId: config.clientId, name: config.name || '协作者', snapshot })
+    send({
+      type: 'join',
+      room,
+      clientId: config.clientId,
+      name: config.name || '协作者',
+      token: token || '',
+      snapshot
+    })
   }
 
   function destroyTask() {
     if (task) {
-      try { task.close({ code: 1000, reason: 'reconnect' }) } catch (err) {}
+      try {
+        task.close({ code: 1000, reason: 'reconnect' })
+      } catch (err) {
+        // 旧连接可能已断开，关闭失败不影响新连接。
+      }
     }
     task = null
     open = false
@@ -109,39 +173,7 @@ function createClient(options) {
       emitStatus('online', '已连接实时协作')
     })
 
-    task.onMessage((event) => {
-      let msg = null
-      try {
-        msg = JSON.parse(event.data)
-      } catch (err) {
-        return
-      }
-      if (!msg) return
-      if (msg.type === 'joined') {
-        joined = true
-        if (msg.rev) lastRev = msg.rev
-        if (msg.snapshot && config.onSnapshot) {
-          config.onSnapshot(msg.snapshot, msg.rev, msg.peers)
-        }
-        if (config.onPeers) config.onPeers(msg.peers || 1)
-        return
-      }
-      if (msg.type === 'state') {
-        if (msg.rev) lastRev = msg.rev
-        if (msg.by !== config.clientId && msg.snapshot && config.onSnapshot) {
-          config.onSnapshot(msg.snapshot, msg.rev, msg.peers)
-        }
-        if (config.onPeers) config.onPeers(msg.peers || 1)
-        return
-      }
-      if (msg.type === 'presence') {
-        if (config.onPeers) config.onPeers(msg.peers || 1)
-        return
-      }
-      if (msg.type === 'error' && config.onStatus) {
-        config.onStatus('error', msg.message || '协作服务返回错误')
-      }
-    })
+    task.onMessage(handleMessage)
 
     task.onClose(() => {
       open = false
@@ -177,7 +209,14 @@ function createClient(options) {
     if (open) {
       send({ type: 'leave', room })
       joined = false
-      send({ type: 'join', room, clientId: config.clientId, name: config.name || '协作者', snapshot })
+      send({
+        type: 'join',
+        room,
+        clientId: config.clientId,
+        name: config.name || '协作者',
+        token: token || '',
+        snapshot
+      })
     } else {
       connect()
     }
@@ -189,10 +228,18 @@ function createClient(options) {
     clearInterval(heartbeatTimer)
     if (task && open) {
       // 主动告知服务端离场，人数即刻回落；小程序无 beforeunload，由页面 onUnload 调用 close
-      try { task.send({ data: JSON.stringify({ type: 'leave', room }) }) } catch (err) {}
+      try {
+        task.send({ data: JSON.stringify({ type: 'leave', room }) })
+      } catch (err) {
+        // 连接已断开时 leave 发不出去，服务端会在 onClose 里清理。
+      }
     }
     if (task) {
-      try { task.close({ code: 1000, reason: 'page closed' }) } catch (err) {}
+      try {
+        task.close({ code: 1000, reason: 'page closed' })
+      } catch (err) {
+        // 重复关闭是幂等的，忽略。
+      }
     }
     task = null
     open = false
@@ -210,7 +257,10 @@ function createClient(options) {
 }
 
 module.exports = {
+  URL_STORAGE,
+  TOKEN_STORAGE,
   getServerUrl,
+  getToken,
   setServerUrl,
   createClient
 }

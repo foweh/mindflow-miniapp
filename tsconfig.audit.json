@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "types": ["miniprogram-api-typings", "node"],
+    "skipLibCheck": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["core/**/*.js", "scripts/**/*.js", "server/**/*.js", "app.js"],
+  "exclude": ["node_modules", "tests", "miniapp", "i18n"]
+}
