@@ -1,5 +1,6 @@
 const Settings = require('../../../core/settings')
 const store = require('../../../core/store')
+const Ent = require('../../../core/entitlement')
 
 const THEME_OPTIONS = [
   { key: 'system', label: '跟随系统' },
@@ -17,6 +18,9 @@ Page({
     themeOptions: THEME_OPTIONS,
     version: VERSION,
     quotaLeft: 3,
+    planLabel: '免费版',
+    planDesc: '',
+    memberCta: '¥5 开通',
     editingName: false,
     nicknameDraft: '',
     avatarText: 'M'
@@ -37,12 +41,24 @@ Page({
     const settings = Settings.getSettings()
     const stats = store.getStats()
     const nickname = settings.nickname || ''
+    const quota = Ent.getQuota()
+    const isMember = Ent.isMember()
     this.setData({
       settings,
       stats,
-      quotaLeft: Math.max(0, settings.quotaTotal - settings.quotaUsed),
+      quotaLeft: quota.remaining,
+      planLabel: Ent.planLabel(),
+      planDesc: Ent.planDesc(),
+      memberCta: isMember ? '查看权益' : '¥5 开通',
       nicknameDraft: nickname,
       avatarText: nickname ? nickname.slice(0, 1).toUpperCase() : 'M'
+    })
+  },
+
+  openMember() {
+    wx.navigateTo({
+      url: '/pages/mobile/member/index',
+      fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
     })
   },
 

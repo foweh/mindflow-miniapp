@@ -532,6 +532,14 @@
         <text wx:if="{{exportError}}" class="export-error" bindtap="retryExport">{{exportError}}</text>
       </view>
 
+      <view wx:if="{{!isMember}}" class="export-upsell" bindtap="openMember">
+        <view class="export-upsell-main">
+          <text class="export-upsell-title">会员导出免水印</text>
+          <text class="export-upsell-desc">¥5 买断 · 每日 100 次生成</text>
+        </view>
+        <text class="export-upsell-arrow">›</text>
+      </view>
+
       <view class="export-actions">
         <button class="ghost-btn" disabled="{{exportBusy || !exportResult}}" bindtap="shareExport">分享给朋友</button>
         <button class="primary-btn" disabled="{{exportBusy || !exportResult}}" bindtap="saveExport">下载到本地</button>

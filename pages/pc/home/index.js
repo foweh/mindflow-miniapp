@@ -2,6 +2,7 @@ const app = getApp()
 const { styles, recentMaps, templates } = require('../../../core/mock')
 const { parseOutline } = require('../../../core/outline-parser')
 const { treeToBranches, saveOutlineSeed } = require('../../../core/seed')
+const Ent = require('../../../core/entitlement')
 
 Page({
   data: {
@@ -27,6 +28,7 @@ Page({
     roomCode: 'MF-8K2Q',
     onlineCount: 3,
     roomInput: '',
+    planText: '免费版 · 3/3',
     stats: [
       { label: '本周新建', value: '6', unit: '张' },
       { label: '累计节点', value: '128', unit: '个' },
@@ -42,6 +44,25 @@ Page({
       isPC: app.globalData.isPC,
       deviceMode: mode,
       deviceClass: 'device-' + mode
+    })
+    this.refreshPlan()
+  },
+
+  onShow() {
+    this.refreshPlan()
+  },
+
+  refreshPlan() {
+    const quota = Ent.getQuota()
+    this.setData({
+      planText: Ent.planLabel() + ' · ' + quota.remaining + '/' + quota.limit
+    })
+  },
+
+  openMember() {
+    wx.navigateTo({
+      url: '/pages/mobile/member/index',
+      fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
     })
   },
 

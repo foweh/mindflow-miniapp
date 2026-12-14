@@ -5,6 +5,7 @@ const Collab = require('../../../core/collab')
 const Export = require('../../../core/export-image')
 const { THEME_LIST, DEFAULT_THEME_KEY } = require('../../../core/share-themes')
 const { findTemplate, buildSeed } = require('../../../core/templates')
+const Ent = require('../../../core/entitlement')
 
 const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
 const EXPORT_HINT_DELAY = 1500
@@ -169,7 +170,10 @@ Page({
     exportTheme: DEFAULT_THEME_KEY,
     exportThemes: THEME_LIST,
     exportPreviewPath: '',
-    exportResult: null
+    exportResult: null,
+    isMember: false,
+    quotaLeft: 3,
+    quotaLimit: 3
   },
 
   onLoad(options) {
@@ -224,6 +228,47 @@ Page({
 
   onResize() {
     this.measureStage()
+  },
+
+  onShow() {
+    this.refreshPlan()
+  },
+
+  refreshPlan() {
+    const quota = Ent.getQuota()
+    this.setData({
+      isMember: Ent.isMember(),
+      quotaLeft: quota.remaining,
+      quotaLimit: quota.limit
+    })
+  },
+
+  ensureQuota() {
+    const result = Ent.consume()
+    if (result.ok) {
+      this.setData({ quotaLeft: result.quota.remaining })
+      return true
+    }
+    const paywall = Ent.getPaywallContent()
+    wx.showModal({
+      title: paywall.title,
+      content: paywall.content,
+      showCancel: paywall.upgrade,
+      confirmText: paywall.confirmText,
+      cancelText: paywall.cancelText,
+      success: (res) => {
+        if (res.confirm && paywall.upgrade) this.openMember()
+      }
+    })
+    this.refreshPlan()
+    return false
+  },
+
+  openMember() {
+    wx.navigateTo({
+      url: '/pages/mobile/member/index',
+      fail: () => wx.showToast({ title: '打开会员中心失败，请重试', icon: 'none' })
+    })
   },
 
   onHide() {
@@ -1402,6 +1447,7 @@ Page({
     if (!targetId) return
     const branch = this.getBranch(targetId)
     if (!branch) return
+    if (!this.ensureQuota()) return
 
     this.setData({ aiBusy: true, aiReady: AI.hasKey() })
     wx.showToast({ title: 'AI 正在扩写…', icon: 'none' })
@@ -1443,6 +1489,8 @@ Page({
         wx.showToast({ title: 'AI 已补充 ' + subs.length + ' 个要点', icon: 'none' })
       })
     }).catch((err) => {
+      Ent.refund()
+      this.refreshPlan()
       this.setData({ aiBusy: false, aiReady: AI.hasKey() })
       const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 暂不可用，请稍后再试')
       wx.showToast({ title: message, icon: 'none' })
@@ -1461,6 +1509,7 @@ Page({
     if (this.data.aiBusy) return
     const topic = String(prompt || this.data.title || '').trim()
     if (!topic) return
+    if (!this.ensureQuota()) return
     this.setData({ aiBusy: true, saveState: 'AI 正在搭建结构…', aiReady: AI.hasKey() })
 
     AI.generateMap({ title: topic, style: this.data.activeStyle }).then((result) => {
@@ -1501,6 +1550,8 @@ Page({
         wx.showToast({ title: 'AI 已生成导图', icon: 'none' })
       })
     }).catch((err) => {
+      Ent.refund()
+      this.refreshPlan()
       this.setData({ aiBusy: false, aiReady: AI.hasKey(), saveState: '已保存到本地草稿' })
       const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 生成失败，保留示例结构')
       wx.showToast({ title: message, icon: 'none' })
@@ -1624,7 +1675,8 @@ Page({
       themeKey,
       device: 'pc',
       viewportWidth: info.windowWidth,
-      dpr: info.pixelRatio || 2
+      dpr: info.pixelRatio || 2,
+      showWatermark: !this.data.isMember
     }).then((result) => {
       if (this._exportHintTimer) clearTimeout(this._exportHintTimer)
       this.setData({

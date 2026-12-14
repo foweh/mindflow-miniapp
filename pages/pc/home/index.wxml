@@ -43,11 +43,11 @@
     </view>
 
     <view class="side-foot">
-      <view class="side-user">
+      <view class="side-user" bindtap="openMember">
         <view class="avatar small">热</view>
         <view>
           <text class="user-name">热合曼</text>
-          <text class="user-plan">免费版 · 3/3</text>
+          <text class="user-plan">{{planText}}</text>
         </view>
       </view>
       <text class="settings">⚙</text>

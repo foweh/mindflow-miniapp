@@ -4,10 +4,8 @@ const DEFAULTS = {
   theme: 'system',
   haptic: true,
   nickname: '',
-  avatar: '',
-  member: '免费版',
-  quotaTotal: 3,
-  quotaUsed: 0
+  avatar: ''
+  // 会员与额度在 core/entitlement.js，不再写进设置，避免两个真源。
 }
 
 function getSettings() {

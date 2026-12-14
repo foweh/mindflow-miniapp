@@ -1,0 +1,74 @@
+<view class="member-page">
+  <view class="hero">
+    <view class="hero-top">
+      <text class="eyebrow">MINDFLOW MEMBER</text>
+      <text class="state">{{planLabel}}</text>
+    </view>
+    <text class="hero-title">把每一张导图，做到拿得出手</text>
+    <text class="hero-desc">{{planDesc}}</text>
+
+    <view class="quota-row">
+      <view class="quota-item">
+        <text class="quota-num">{{quota.remaining}}</text>
+        <text class="quota-label">今日剩余</text>
+      </view>
+      <view class="quota-divider"></view>
+      <view class="quota-item">
+        <text class="quota-num">{{quota.limit}}</text>
+        <text class="quota-label">每日额度</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="price-card" wx:if="{{!isMember}}">
+    <view class="price-head">
+      <text class="price">¥{{product.priceText}}</text>
+      <text class="strike" wx:if="{{product.strikeText}}">¥{{product.strikeText}}</text>
+      <text class="badge" wx:if="{{product.badge}}">{{product.badge}}</text>
+    </view>
+    <text class="price-desc">一次买断，永久有效 · 不自动续费</text>
+    <button class="buy-btn" loading="{{paying}}" disabled="{{paying || !product.buyable}}" bindtap="buy">{{ctaText}}</button>
+    <text class="ios-note" wx:if="{{!product.buyable}}">iOS 端请在安卓设备上完成开通，权益跨端可用。</text>
+  </view>
+
+  <view class="price-card active-card" wx:else>
+    <view class="active-line">
+      <view class="active-mark">✓</view>
+      <view class="active-main">
+        <text class="active-title">{{planLabel}}已生效</text>
+        <text class="active-desc">{{planDesc}}</text>
+      </view>
+    </view>
+    <button class="ghost-btn" bindtap="goBack">回到导图</button>
+  </view>
+
+  <view class="benefit-card">
+    <text class="section-title">会员权益</text>
+    <view class="benefit-row" wx:for="{{benefits}}" wx:key="title">
+      <view class="benefit-icon">✓</view>
+      <view class="benefit-main">
+        <text class="benefit-title">{{item.title}}</text>
+        <text class="benefit-desc">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="faq-card">
+    <text class="section-title">常见问题</text>
+    <view class="faq-row" wx:for="{{faqs}}" wx:key="q">
+      <text class="faq-q">{{item.q}}</text>
+      <text class="faq-a">{{item.a}}</text>
+    </view>
+  </view>
+
+  <text class="foot-note">会员权益即时生效，可在「我的」页查看剩余额度。</text>
+</view>
+
+<view class="success-mask" wx:if="{{successOpen}}" catchtouchmove="noop">
+  <view class="success-card">
+    <view class="success-mark">✓</view>
+    <text class="success-title">永久会员已开通</text>
+    <text class="success-desc">每日 100 次 AI 生成，导出分享图不带水印。</text>
+    <button class="success-btn" bindtap="goBack">开始使用</button>
+  </view>
+</view>

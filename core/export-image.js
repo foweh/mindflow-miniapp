@@ -12,7 +12,7 @@ const { resolveTheme, DEFAULT_THEME_KEY } = require('./share-themes')
 
 const FALLBACK_TITLE = '我用 MindFlow 做了张思维导图'
 const WATERMARK_TEXT = 'MindFlow · AI 思维导图'
-const QR_LABEL = '小程序码占位'
+const QR_LABEL = 'MindFlow'
 const MIN_FONT_SIZE = 11
 const TITLE_LINE_HEIGHT = 1.35
 const CARD_LINE_HEIGHT = 1.3
@@ -235,6 +235,7 @@ function computeShareLayout(model, theme, options) {
     footer: {
       watermarkX: layout.padding,
       watermarkY: height - 26,
+      showWatermark: options.showWatermark !== false,
       qr: { x: designWidth - layout.padding - qrSize, y: height - layout.padding - qrSize, w: qrSize, h: qrSize }
     }
   }
@@ -336,11 +337,13 @@ function drawNode(ctx, node, theme) {
 
 function drawFooter(ctx, layout, theme) {
   const footer = layout.footer
-  ctx.fillStyle = theme.watermark
-  ctx.font = theme.fonts.watermark + 'px sans-serif'
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(WATERMARK_TEXT, footer.watermarkX, footer.watermarkY)
+  if (footer.showWatermark !== false) {
+    ctx.fillStyle = theme.watermark
+    ctx.font = theme.fonts.watermark + 'px sans-serif'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(WATERMARK_TEXT, footer.watermarkX, footer.watermarkY)
+  }
 
   const qr = footer.qr
   roundedRectPath(ctx, qr.x, qr.y, qr.w, qr.h, 12)
@@ -387,18 +390,21 @@ function canvasToTempFile(canvas, width, height) {
  * 导出主流程：计算版式 → 离屏绘制 → 临时文件。
  * @returns {Promise<{ tempFilePath: string, layout: object, size: object, thumbPath: string }>}
  */
-function exportShareImage({ model, themeKey, device, viewportWidth, dpr }) {
+function exportShareImage({ model, themeKey, device, viewportWidth, dpr, showWatermark }) {
   const theme = resolveTheme(themeKey || DEFAULT_THEME_KEY)
   const normalized = normalizeModel(model)
   const size = resolveExportSize({ viewportWidth, device, dpr })
-  const layout = computeShareLayout(normalized, theme, { designWidth: size.designWidth })
+  const layout = computeShareLayout(normalized, theme, {
+    designWidth: size.designWidth,
+    showWatermark: showWatermark !== false
+  })
   size.height = Math.round(layout.height * size.scale)
 
   const canvas = createOffscreenCanvas(size.width, size.height)
   renderToCanvas(canvas, layout, theme, size.scale)
 
   return canvasToTempFile(canvas, size.width, size.height).then((tempFilePath) => {
-    return renderThumbnail({ model: normalized, theme }).then((thumbPath) => ({
+    return renderThumbnail({ model: normalized, theme, showWatermark: showWatermark !== false }).then((thumbPath) => ({
       tempFilePath,
       thumbPath,
       layout,
@@ -423,11 +429,14 @@ function computeThumbTransform(layout, designWidth, designHeight) {
 }
 
 /** 5:4 转发缩略图（避免转发卡片用白底大图） */
-function renderThumbnail({ model, theme }) {
+function renderThumbnail({ model, theme, showWatermark }) {
   const normalized = normalizeModel(model)
   const designWidth = 1000
   const designHeight = Math.round(designWidth / THUMB_RATIO)
-  const layout = computeShareLayout(normalized, theme, { designWidth })
+  const layout = computeShareLayout(normalized, theme, {
+    designWidth,
+    showWatermark: showWatermark !== false
+  })
   const { fit, offsetX, offsetY } = computeThumbTransform(layout, designWidth, designHeight)
   const canvas = createOffscreenCanvas(designWidth, designHeight)
   const ctx = canvas.getContext('2d')

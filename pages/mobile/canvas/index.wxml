@@ -167,6 +167,14 @@
         <text wx:if="{{exportError}}" class="export-error" bindtap="retryExport">{{exportError}}</text>
       </view>
 
+      <view wx:if="{{!isMember}}" class="export-upsell" catchtap="openMember">
+        <view class="export-upsell-main">
+          <text class="export-upsell-title">会员导出免水印</text>
+          <text class="export-upsell-desc">¥5 买断 · 每日 100 次生成</text>
+        </view>
+        <text class="export-upsell-arrow">›</text>
+      </view>
+
       <button class="sheet-primary" disabled="{{exportBusy || !exportResult}}" bindtap="saveExport">保存到相册</button>
       <button class="sheet-item" disabled="{{exportBusy || !exportResult}}" bindtap="shareExport">分享给朋友</button>
     </view>

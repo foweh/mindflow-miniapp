@@ -2105,6 +2105,44 @@
   gap: 10px;
 }
 
+.export-upsell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #f0d9cb;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff4ec 0%, #fffdfb 78%);
+  cursor: pointer;
+}
+
+.export-upsell-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.export-upsell-title {
+  color: #3d2d25;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.export-upsell-desc {
+  margin-top: 3px;
+  color: #a59185;
+  font-size: 10px;
+}
+
+.export-upsell-arrow {
+  flex-shrink: 0;
+  margin-left: 10px;
+  color: #c9876e;
+  font-size: 18px;
+  line-height: 1;
+}
+
 .export-actions .ghost-btn,
 .export-actions .primary-btn {
   margin-left: 0;

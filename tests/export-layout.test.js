@@ -20,6 +20,18 @@ function assertNoTruncation(placed, original) {
   assert.equal(joined, original, '节点文字不得被裁剪或丢弃')
 }
 
+test('会员导出可关闭水印，免费版默认保留', () => {
+  const model = { title: '水印', rootText: '水印', branches: [{ id: 'b1', text: '分支', subs: [] }] }
+  const free = layout(model, 393)
+  assert.equal(free.footer.showWatermark, true)
+
+  const member = Export.computeShareLayout(Export.normalizeModel(model), THEME, {
+    designWidth: 393,
+    showWatermark: false
+  })
+  assert.equal(member.footer.showWatermark, false)
+})
+
 test('长标题按宽度自动换行，且逐字保留不截断', () => {
   const longTitle = '2026 年春季学期软件工程专业课程设计与三创赛备赛整体推进计划安排'
   const result = layout({ title: longTitle, rootText: '备赛计划', branches: [] }, 393)

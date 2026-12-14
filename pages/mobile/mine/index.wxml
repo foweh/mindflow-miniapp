@@ -19,10 +19,18 @@
       />
       <text wx:else class="name" bindtap="tapName">{{settings.nickname || '点我设置昵称'}}</text>
       <view class="profile-tags">
-        <text class="member">{{settings.member}}</text>
+        <text class="member" bindtap="openMember">{{planLabel}}</text>
         <text class="quota">今日剩余 {{quotaLeft}} 次</text>
       </view>
     </view>
+  </view>
+
+  <view class="member-card" bindtap="openMember">
+    <view class="member-card-main">
+      <text class="member-card-title">{{planLabel}}</text>
+      <text class="member-card-desc">{{planDesc}}</text>
+    </view>
+    <text class="member-card-btn">{{memberCta}}</text>
   </view>
 
   <view class="stat-row">

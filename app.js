@@ -7,7 +7,8 @@ App({
     platform: '',
     windowWidth: 375,
     windowHeight: 667,
-    statusBarHeight: 20
+    statusBarHeight: 20,
+    payApi: ''
   },
 
   onLaunch() {
