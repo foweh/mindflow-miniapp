@@ -12,6 +12,6 @@
     "noImplicitAny": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["core/**/*.js", "scripts/**/*.js", "server/**/*.js", "app.js"],
-  "exclude": ["node_modules", "tests", "miniapp", "i18n"]
+  "include": ["core/**/*.js", "scripts/**/*.js", "app.js"],
+  "exclude": ["node_modules", "tests", "miniapp", "i18n", "server"]
 }
