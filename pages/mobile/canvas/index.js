@@ -1,30 +1,56 @@
 const app = getApp()
+const AI = require('../../../core/ai')
+
+const TONES = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
 
 const START_BRANCHES = [
-  { id: 'b1', text: '高等数学', x: 20, y: 25 },
-  { id: 'b2', text: '线性代数', x: 80, y: 25 },
-  { id: 'b3', text: '概率论', x: 22, y: 75 },
-  { id: 'b4', text: '真题训练', x: 78, y: 75 }
+  { id: 'b1', text: '高等数学', x: 20, y: 25, tone: '#EE7B5C', shape: 'card', size: 12, bold: false },
+  { id: 'b2', text: '线性代数', x: 80, y: 25, tone: '#7B9FE0', shape: 'card', size: 12, bold: false },
+  { id: 'b3', text: '概率论', x: 22, y: 75, tone: '#7BAE7F', shape: 'card', size: 12, bold: false },
+  { id: 'b4', text: '真题训练', x: 78, y: 75, tone: '#C58BE0', shape: 'card', size: 12, bold: false }
 ]
 
 Page({
   data: {
     statusBarHeight: 20,
     title: '考研数学冲刺计划',
+    rootText: '考研数学',
     editing: false,
     editingNodeId: '',
     branches: START_BRANCHES,
     activeId: 'b1',
     scale: 1,
     zoomText: '100%',
-    aiBusy: false
+    aiBusy: false,
+    aiReady: false,
+    palette: TONES,
+    rootTone: '#EE7B5C',
+    rootSize: 15,
+    rootBold: true,
+    activeTone: '#EE7B5C',
+    activeShape: 'card',
+    activeSize: 12,
+    activeBold: false,
+    styleOpen: false,
+    shareOpen: false,
+    collabCode: 'MF-8K2Q'
   },
 
   onLoad(options) {
     this.lastTap = { id: '', time: 0 }
+    const title = options.title ? decodeURIComponent(options.title) : '考研数学冲刺计划'
+    const rootText = title.indexOf('考研') > -1 ? '考研数学' : (title.length > 10 ? title.slice(0, 10) : title)
+    this._seedPrompt = options.prompt ? decodeURIComponent(options.prompt) : ''
+    const room = options.room ? decodeURIComponent(options.room) : 'MF-8K2Q'
     this.setData({
       statusBarHeight: app.globalData.statusBarHeight || 20,
-      title: options.title ? decodeURIComponent(options.title) : '考研数学冲刺计划'
+      title,
+      rootText,
+      collabCode: room,
+      aiReady: AI.hasKey()
+    }, () => {
+      this.syncActiveStyle(this.data.activeId)
+      if (this._seedPrompt) this.aiGenerateMap(this._seedPrompt)
     })
   },
 
@@ -36,6 +62,7 @@ Page({
 
   selectRoot() {
     this.setData({ activeId: 'root' })
+    this.syncActiveStyle('root')
   },
 
   startRename() {
@@ -61,6 +88,27 @@ Page({
     }
 
     this.lastTap = { id, time: now }
+    this.syncActiveStyle(id)
+  },
+
+  syncActiveStyle(id) {
+    if (!id || id === 'root') {
+      this.setData({
+        activeTone: this.data.rootTone,
+        activeShape: 'card',
+        activeSize: this.data.rootSize,
+        activeBold: this.data.rootBold
+      })
+      return
+    }
+    const node = this.data.branches.filter((item) => item.id === id)[0]
+    if (!node) return
+    this.setData({
+      activeTone: node.tone || TONES[0],
+      activeShape: node.shape || 'card',
+      activeSize: node.size || 12,
+      activeBold: !!node.bold
+    })
   },
 
   commitNode(e) {
@@ -86,36 +134,109 @@ Page({
       id: 'b' + index,
       text: '新节点 ' + index,
       x: slot.x,
-      y: slot.y
+      y: slot.y,
+      tone: TONES[(index - 1) % TONES.length],
+      shape: 'card',
+      size: 12,
+      bold: false
     }
     this.setData({
       branches: this.data.branches.concat(node),
       activeId: node.id
     })
+    this.syncActiveStyle(node.id)
     wx.showToast({ title: '已添加节点', icon: 'none' })
   },
 
   aiExpand() {
     if (this.data.aiBusy) return
+    const active = this.data.branches.filter((item) => item.id === this.data.activeId)[0] ||
+      this.data.branches[0]
+    if (!active) return
 
-    this.setData({ aiBusy: true })
+    this.setData({ aiBusy: true, aiReady: AI.hasKey() })
     wx.showToast({ title: 'AI 正在扩写…', icon: 'none' })
 
-    setTimeout(() => {
-      const index = this.data.branches.length + 1
-      const node = {
-        id: 'ai' + index,
-        text: 'AI 补充要点',
-        x: 50,
-        y: 88
-      }
-      this.setData({
-        branches: this.data.branches.concat(node),
-        activeId: node.id,
-        aiBusy: false
+    AI.expandBranch({
+      title: this.data.title,
+      root: this.data.rootText,
+      branch: active.text,
+      subs: []
+    }).then((subs) => {
+      const slots = [
+        { x: 50, y: 14 },
+        { x: 50, y: 86 },
+        { x: 14, y: 50 },
+        { x: 86, y: 50 },
+        { x: 30, y: 90 },
+        { x: 70, y: 90 }
+      ]
+      let index = this.data.branches.length
+      const nodes = subs.map((text) => {
+        const slot = slots[index % slots.length]
+        index += 1
+        return {
+          id: 'ai' + Date.now().toString(36) + index,
+          text,
+          x: slot.x,
+          y: slot.y,
+          tone: TONES[index % TONES.length],
+          shape: 'card',
+          size: 12,
+          bold: false
+        }
       })
-      wx.showToast({ title: '已扩写 1 个节点', icon: 'none' })
-    }, 1400)
+      this.setData({
+        branches: this.data.branches.concat(nodes),
+        activeId: nodes.length ? nodes[0].id : this.data.activeId,
+        aiBusy: false,
+        aiReady: true
+      })
+      wx.showToast({ title: 'AI 已补充 ' + nodes.length + ' 个节点', icon: 'none' })
+    }).catch((err) => {
+      this.setData({ aiBusy: false, aiReady: AI.hasKey() })
+      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' :
+        (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 暂不可用')
+      wx.showToast({ title: message, icon: 'none' })
+    })
+  },
+
+  aiGenerateMap(prompt) {
+    if (this.data.aiBusy) return
+    const topic = String(prompt || this.data.title || '').trim()
+    if (!topic) return
+    this.setData({ aiBusy: true, aiReady: AI.hasKey() })
+    AI.generateMap({ title: topic }).then((result) => {
+      const slots = [
+        { x: 22, y: 24 },
+        { x: 78, y: 24 },
+        { x: 22, y: 76 },
+        { x: 78, y: 76 }
+      ]
+      const branches = result.branches.slice(0, 4).map((item, index) => ({
+        id: 'ai' + Date.now().toString(36) + index,
+        text: item.text,
+        x: slots[index].x,
+        y: slots[index].y,
+        tone: TONES[index % TONES.length],
+        shape: 'card',
+        size: 12,
+        bold: false
+      }))
+      this.setData({
+        branches,
+        rootText: topic.length > 12 ? topic.slice(0, 12) : topic,
+        title: topic,
+        activeId: branches.length ? branches[0].id : '',
+        aiBusy: false,
+        aiReady: true
+      })
+      wx.showToast({ title: 'AI 已生成导图', icon: 'none' })
+    }).catch((err) => {
+      this.setData({ aiBusy: false, aiReady: AI.hasKey() })
+      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : 'AI 生成失败，保留示例'
+      wx.showToast({ title: message, icon: 'none' })
+    })
   },
 
   zoomIn() {
@@ -129,10 +250,120 @@ Page({
   },
 
   stylePanel() {
-    wx.showToast({ title: '样式面板下一步接入', icon: 'none' })
+    this.syncActiveStyle(this.data.activeId)
+    this.setData({ styleOpen: true })
+  },
+
+  closeStyle() {
+    this.setData({ styleOpen: false })
+  },
+
+  setTone(e) {
+    const tone = e.currentTarget.dataset.tone
+    if (!tone) return
+    if (this.data.activeId === 'root') {
+      this.setData({ rootTone: tone, activeTone: tone })
+      return
+    }
+    const branches = this.data.branches.map((item) => {
+      if (item.id !== this.data.activeId) return item
+      return Object.assign({}, item, { tone })
+    })
+    this.setData({ branches, activeTone: tone })
+  },
+
+  setShape(e) {
+    const shape = e.currentTarget.dataset.shape
+    if (!shape || this.data.activeId === 'root') return
+    const branches = this.data.branches.map((item) => {
+      if (item.id !== this.data.activeId) return item
+      return Object.assign({}, item, { shape })
+    })
+    this.setData({ branches, activeShape: shape })
+  },
+
+  fontPlus() {
+    this.changeFont(1)
+  },
+
+  fontMinus() {
+    this.changeFont(-1)
+  },
+
+  changeFont(delta) {
+    const size = Math.max(10, Math.min(20, Number(this.data.activeSize) + delta))
+    if (this.data.activeId === 'root') {
+      this.setData({ rootSize: size, activeSize: size })
+      return
+    }
+    const branches = this.data.branches.map((item) => {
+      if (item.id !== this.data.activeId) return item
+      return Object.assign({}, item, { size })
+    })
+    this.setData({ branches, activeSize: size })
+  },
+
+  toggleBold() {
+    if (this.data.activeId === 'root') {
+      const next = !this.data.rootBold
+      this.setData({ rootBold: next, activeBold: next })
+      return
+    }
+    const branches = this.data.branches.map((item) => {
+      if (item.id !== this.data.activeId) return item
+      return Object.assign({}, item, { bold: !item.bold })
+    })
+    const current = branches.filter((item) => item.id === this.data.activeId)[0]
+    this.setData({ branches, activeBold: current ? !!current.bold : false })
+  },
+
+  deleteActive() {
+    if (this.data.activeId === 'root') {
+      wx.showToast({ title: '中心主题不可删除', icon: 'none' })
+      return
+    }
+    const branches = this.data.branches.filter((item) => item.id !== this.data.activeId)
+    const next = branches[0] ? branches[0].id : 'root'
+    this.setData({ branches, activeId: next, styleOpen: false })
+    this.syncActiveStyle(next)
+    wx.showToast({ title: '已删除节点', icon: 'none' })
+  },
+
+  openShare() {
+    this.setData({ shareOpen: true })
+  },
+
+  closeShare() {
+    this.setData({ shareOpen: false })
+  },
+
+  copyInvite() {
+    const text = '【MindFlow 协作邀请】\n导图：' + this.data.title + '\n房间号：' + this.data.collabCode + '\n在电脑端 MindFlow 输入房间号，即可一起编辑这张导图。'
+    wx.setClipboardData({
+      data: text,
+      success: () => wx.showToast({ title: '邀请已复制', icon: 'none' }),
+      fail: () => wx.showToast({ title: '复制失败', icon: 'none' })
+    })
+  },
+
+  copyMarkdown() {
+    const lines = ['# ' + this.data.title, '', '- ' + this.data.rootText]
+    this.data.branches.forEach((item) => lines.push('  - ' + item.text))
+    wx.setClipboardData({
+      data: lines.join('\n'),
+      success: () => wx.showToast({ title: 'Markdown 已复制', icon: 'none' }),
+      fail: () => wx.showToast({ title: '复制失败', icon: 'none' })
+    })
+  },
+
+  onShareAppMessage() {
+    return {
+      title: this.data.title + ' · MindFlow 思维导图',
+      path: '/pages/mobile/canvas/index?title=' + encodeURIComponent(this.data.title) + '&room=' + this.data.collabCode
+    }
   },
 
   share() {
-    wx.showToast({ title: '分享面板下一步接入', icon: 'none' })
+    this.openShare()
   }
 })

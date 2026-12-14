@@ -1,5 +1,7 @@
 const app = getApp()
 const { styles } = require('../../../core/mock')
+const AI = require('../../../core/ai')
+const Collab = require('../../../core/collab')
 
 const PALETTE = ['#EE7B5C', '#7BAE7F', '#7B9FE0', '#C58BE0', '#E0A458', '#E07B9A']
 const DRAFT_PREFIX = 'mindflow_pc_draft_v1_'
@@ -135,8 +137,12 @@ Page({
     activeStyle: 'logic',
     styles,
     aiBusy: false,
+    aiReady: false,
     aiPrompt: '',
     aiSuggestions: ['错题复盘', '每周模考', '时间分配'],
+    aiLastResult: '还没有 AI 扩写记录',
+    deviceMode: 'pc',
+    deviceClass: 'device-pc',
     insertOpen: false,
     contextMenu: {
       visible: false,
@@ -157,6 +163,10 @@ Page({
   onLoad(options) {
     const rawTitle = options && options.title ? decodeURIComponent(options.title) : '考研数学冲刺计划'
     const rootText = rawTitle.indexOf('考研') > -1 ? '考研数学' : rawTitle
+    const mode = options && options.mode === 'tablet'
+      ? 'tablet'
+      : (app.globalData.deviceMode || 'pc')
+    this._seedPrompt = options && options.prompt ? decodeURIComponent(options.prompt) : ''
     this._lastTap = { id: '', time: 0 }
     this._drag = null
     this._pan = null
@@ -167,14 +177,23 @@ Page({
     this._draftKey = DRAFT_PREFIX + rawTitle.replace(/\s+/g, '_')
     this._clientId = 'client_' + Math.random().toString(36).slice(2, 9)
     this._lastRemoteRev = 0
+    this._lastServerRev = 0
     this._collabRoom = options && options.room ? decodeURIComponent(options.room) : 'MF-8K2Q'
 
-    this.setData({ title: rawTitle, rootText, collabCode: this._collabRoom }, () => {
+    this.setData({
+      title: rawTitle,
+      rootText,
+      deviceMode: mode,
+      deviceClass: 'device-' + mode,
+      aiReady: AI.hasKey(),
+      collabCode: this._collabRoom
+    }, () => {
       this.syncDerived()
       this.record(true)
-      this.restoreDraft()
+      if (!this._seedPrompt) this.restoreDraft()
       this.startCollab()
       this.bindKeyboard()
+      if (this._seedPrompt) this.aiGenerateMap(this._seedPrompt)
     })
   },
 
@@ -191,6 +210,7 @@ Page({
   },
 
   onUnload() {
+    if (this._collab) this._collab.close()
     clearTimeout(this._recordTimer)
     clearTimeout(this._suppressTimer)
     clearInterval(this._collabTimer)
@@ -199,14 +219,16 @@ Page({
   },
 
   restoreDraft() {
-    if (!this._draftKey) return
+    if (!this._draftKey) return false
     try {
       const draft = wx.getStorageSync(this._draftKey)
-      if (!draft || !draft.snapshot) return
+      if (!draft || !draft.snapshot) return false
       this.restore(draft.snapshot)
       this.setData({ saveState: '已恢复本地草稿' })
+      return true
     } catch (err) {
       // Local draft is best-effort; keep the default map when storage is unavailable.
+      return false
     }
   },
 
@@ -232,7 +254,38 @@ Page({
   startCollab() {
     clearInterval(this._collabTimer)
     this.pullCollab()
-    this._collabTimer = setInterval(() => this.pullCollab(), 1200)
+    this._collabTimer = setInterval(() => this.pullCollab(), 2000)
+    if (!this._collab) {
+      this._collab = Collab.createClient({
+        room: this._collabRoom,
+        clientId: this._clientId,
+        name: 'MindFlow 用户',
+        getSnapshot: () => this.getSnapshot(),
+        onSnapshot: (snapshot, rev, peers) => this.applyRemote(snapshot, rev, peers),
+        onPeers: (peers) => {
+          this.setData({
+            collabPeers: peers,
+            collabStatus: peers > 1
+              ? '实时协作 · ' + peers + ' 人在线'
+              : (this._collab && this._collab.isOnline() ? '实时协作已连接 · 等待他人加入' : '同设备多窗口待连接')
+          })
+        },
+        onStatus: (status, detail) => {
+          if (status === 'online') {
+            this.setData({ collabStatus: '实时协作已连接' })
+          } else if (status === 'connecting') {
+            this.setData({ collabStatus: '正在连接协作服务' })
+          } else if (status === 'offline') {
+            this.setData({ collabStatus: '协作服务离线，已切回本地同步' })
+          } else if (status === 'local') {
+            this.setData({ collabStatus: '同设备多窗口待连接' })
+          } else if (status === 'error') {
+            this.setData({ collabStatus: detail || '协作服务异常' })
+          }
+        }
+      })
+    }
+    this._collab.connect()
   },
 
   bindKeyboard() {
@@ -323,6 +376,7 @@ Page({
       }
       wx.setStorageSync(this.collabKey(), payload)
       this._lastRemoteRev = payload.rev
+      if (this._collab) this._collab.publish(payload.snapshot)
     } catch (err) {
       // Collaboration is an enhancement; keep editing if storage is unavailable.
     }
@@ -330,6 +384,7 @@ Page({
 
   pullCollab() {
     if (!this._collabRoom) return
+    if (this._collab && this._collab.isOnline()) return
     try {
       const room = wx.getStorageSync(this.collabKey())
       if (!room || !room.snapshot || room.clientId === this._clientId) {
@@ -349,10 +404,12 @@ Page({
     }
   },
 
-  applyRemote(snapshot) {
+  applyRemote(snapshot, rev, peers) {
     if (!snapshot) return
+    if (rev && rev <= this._lastServerRev) return
+    if (rev) this._lastServerRev = rev
     this._applyingRemote = true
-    this.setData({
+    const patch = {
       title: snapshot.title || this.data.title,
       rootText: snapshot.rootText || this.data.rootText,
       rootTone: snapshot.rootTone || this.data.rootTone,
@@ -362,7 +419,9 @@ Page({
       branches: this.withMetrics(snapshot.branches || this.data.branches),
       notes: snapshot.notes || {},
       activeStyle: snapshot.activeStyle || this.data.activeStyle
-    }, () => {
+    }
+    if (peers) patch.collabPeers = peers
+    this.setData(patch, () => {
       this.syncDerived()
       this._applyingRemote = false
     })
@@ -1319,31 +1378,34 @@ Page({
         ? this.data.activeParentId
         : (this.data.branches[0] && this.data.branches[0].id)
     if (!targetId) return
-    this.setData({ aiBusy: true })
+    const branch = this.getBranch(targetId)
+    if (!branch) return
+
+    this.setData({ aiBusy: true, aiReady: AI.hasKey() })
     wx.showToast({ title: 'AI 正在扩写…', icon: 'none' })
 
-    clearTimeout(this._aiTimer)
-    this._aiTimer = setTimeout(() => {
-      const branch = this.getBranch(targetId)
-      if (!branch) {
-        this.setData({ aiBusy: false })
-        return
-      }
-      const additions = (this.data.aiPrompt || '').trim()
-        ? [this.data.aiPrompt.trim()]
-        : ['错题复盘', '每周模考', '时间分配']
-      const subs = branch.subs.slice()
-      additions.forEach((text) => {
-        if (subs.indexOf(text) === -1) subs.push(text)
+    AI.expandBranch({
+      title: this.data.title,
+      root: this.data.rootText,
+      branch: branch.text,
+      subs: branch.subs,
+      prompt: this.data.aiPrompt
+    }).then((subs) => {
+      const merged = branch.subs.slice()
+      subs.forEach((text) => {
+        if (merged.indexOf(text) === -1) merged.push(text)
       })
       const branches = this.data.branches.map((item) => {
         if (item.id !== targetId) return item
-        return Object.assign({}, item, { subs, collapsed: false })
+        return Object.assign({}, item, { subs: merged, collapsed: false })
       })
       this.setData({
-        branches,
+        branches: this.withMetrics(branches),
         aiBusy: false,
+        aiReady: true,
         aiPrompt: '',
+        aiSuggestions: subs.slice(0, 3),
+        aiLastResult: '已为「' + branch.text + '」补充 ' + subs.length + ' 个子主题',
         activeKind: 'branch',
         activeId: branch.id,
         activeParentId: branch.id,
@@ -1356,14 +1418,76 @@ Page({
       }, () => {
         this.syncDerived()
         this.record()
-        wx.showToast({ title: '已补充 ' + additions.length + ' 个子主题', icon: 'none' })
+        wx.showToast({ title: 'AI 已补充 ' + subs.length + ' 个要点', icon: 'none' })
       })
-    }, 1200)
+    }).catch((err) => {
+      this.setData({ aiBusy: false, aiReady: AI.hasKey() })
+      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 暂不可用，请稍后再试')
+      wx.showToast({ title: message, icon: 'none' })
+    })
+  },
+
+  connectAi() {
+    AI.requestKey('连接后，AI 会用你的主题生成分支，或扩写当前节点。Key 仅保存在本机。')
+      .then((key) => {
+        this.setData({ aiReady: !!key })
+        if (key) wx.showToast({ title: 'AI 已连接', icon: 'none' })
+      })
+  },
+
+  aiGenerateMap(prompt) {
+    if (this.data.aiBusy) return
+    const topic = String(prompt || this.data.title || '').trim()
+    if (!topic) return
+    this.setData({ aiBusy: true, saveState: 'AI 正在搭建结构…', aiReady: AI.hasKey() })
+
+    AI.generateMap({ title: topic, style: this.data.activeStyle }).then((result) => {
+      const positions = LAYOUTS[this.data.activeStyle] || LAYOUTS.logic
+      const branches = result.branches.map((item, index) => {
+        const slot = positions[index % positions.length]
+        return {
+          id: 'ai' + Date.now().toString(36) + index,
+          text: item.text,
+          x: slot.x,
+          y: slot.y,
+          tone: PALETTE[index % PALETTE.length],
+          subs: item.subs,
+          collapsed: false,
+          size: 13,
+          bold: false,
+          shape: 'card'
+        }
+      })
+      this.setData({
+        branches: this.withMetrics(branches),
+        rootText: topic,
+        aiBusy: false,
+        aiReady: true,
+        saveState: '已保存 · AI 已生成',
+        aiLastResult: 'AI 已按「' + topic + '」生成 ' + branches.length + ' 个分支',
+        aiSuggestions: branches.slice(0, 3).map((item) => item.text),
+        activeId: 'root',
+        activeKind: 'root',
+        activeKindLabel: '中心主题',
+        activeParentId: 'root',
+        activeText: topic,
+        activePath: '中心主题'
+      }, () => {
+        this.syncDerived()
+        this.record(true)
+        this.fitCanvas()
+        wx.showToast({ title: 'AI 已生成导图', icon: 'none' })
+      })
+    }).catch((err) => {
+      this.setData({ aiBusy: false, aiReady: AI.hasKey(), saveState: '已保存到本地草稿' })
+      const message = err && err.code === 'NO_KEY' ? '请先连接 AI Key' : (err && err.statusCode === 429 ? 'AI 排队中，请稍后重试' : 'AI 生成失败，保留示例结构')
+      wx.showToast({ title: message, icon: 'none' })
+    })
   },
 
   share() {
     const room = this.data.collabCode || 'MF-LOCAL'
-    const text = '【MindFlow 协作邀请】\n导图：' + this.data.title + '\n房间号：' + room + '\n同一设备打开两个 MindFlow 窗口，进入同一房间即可同步编辑。'
+    const text = '【MindFlow 协作邀请】\n导图：' + this.data.title + '\n房间号：' + room + '\n打开 MindFlow 小程序，进入协作房间即可实时同步编辑。'
     wx.setClipboardData({
       data: text,
       success: () => wx.showToast({ title: '邀请信息已复制', icon: 'none' }),
@@ -1386,9 +1510,33 @@ Page({
         }
         this._collabRoom = room
         this._lastRemoteRev = 0
-        this.setData({ collabCode: room, collabPeers: 1, collabStatus: '同设备多窗口待连接' })
-        this.startCollab()
+        this._lastServerRev = 0
+        this.setData({ collabCode: room, collabPeers: 1, collabStatus: '正在进入 ' + room })
+        if (this._collab) {
+          this._collab.changeRoom(room, this.getSnapshot())
+        } else {
+          this.startCollab()
+        }
         wx.showToast({ title: '已加入 ' + room, icon: 'none' })
+      }
+    })
+  },
+
+  configCollabServer() {
+    const current = Collab.getServerUrl()
+    wx.showModal({
+      title: '协作服务器地址',
+      editable: true,
+      content: current,
+      placeholderText: 'ws://127.0.0.1:8787 或 wss://你的域名',
+      success: (res) => {
+        if (!res.confirm) return
+        const url = String(res.content || '').trim()
+        Collab.setServerUrl(url)
+        if (this._collab) this._collab.close()
+        this._collab = null
+        this.startCollab()
+        wx.showToast({ title: url ? '已保存，正在连接' : '已清空，使用本地同步', icon: 'none' })
       }
     })
   },
@@ -1467,7 +1615,8 @@ Page({
   noop() {},
 
   back() {
-    wx.reLaunch({ url: '/pages/pc/home/index' })
+    const suffix = this.data.deviceMode === 'tablet' ? '?mode=tablet' : ''
+    wx.reLaunch({ url: '/pages/pc/home/index' + suffix })
   },
 
   getSnapshot() {
@@ -1545,3 +1694,4 @@ Page({
     this.restore(this.history[this.historyIndex])
   }
 })
+

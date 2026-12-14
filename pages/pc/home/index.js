@@ -15,6 +15,8 @@ Page({
     prompt: '',
     activeNav: 'home',
     scrollTarget: '',
+    deviceMode: 'pc',
+    deviceClass: 'device-pc',
     stats: [
       { label: '本周新建', value: '6', unit: '张' },
       { label: '累计节点', value: '128', unit: '个' },
@@ -22,8 +24,22 @@ Page({
     ]
   },
 
-  onLoad() {
-    this.setData({ isPC: app.globalData.isPC })
+  onLoad(options) {
+    const mode = options && options.mode === 'tablet'
+      ? 'tablet'
+      : (app.globalData.deviceMode || 'pc')
+    this.setData({
+      isPC: app.globalData.isPC,
+      deviceMode: mode,
+      deviceClass: 'device-' + mode
+    })
+  },
+
+  canvasUrl(title, prompt) {
+    const params = ['title=' + encodeURIComponent(title)]
+    if (prompt) params.push('prompt=' + encodeURIComponent(prompt))
+    if (this.data.deviceMode === 'tablet') params.push('mode=tablet')
+    return '/pages/pc/canvas/index?' + params.join('&')
   },
 
   onSearch(e) {
@@ -77,29 +93,30 @@ Page({
   },
 
   generate() {
-    const title = (this.data.prompt || '').trim() || '新建思维导图'
+    const prompt = (this.data.prompt || '').trim()
+    const title = prompt || '新建思维导图'
     wx.navigateTo({
-      url: '/pages/pc/canvas/index?title=' + encodeURIComponent(title)
+      url: this.canvasUrl(title, prompt)
     })
   },
 
   openCanvas() {
     wx.navigateTo({
-      url: '/pages/pc/canvas/index?title=' + encodeURIComponent('考研数学冲刺计划')
+      url: this.canvasUrl('考研数学冲刺计划')
     })
   },
 
   openRecent(e) {
     const title = e.currentTarget.dataset.title || '考研数学冲刺计划'
     wx.navigateTo({
-      url: '/pages/pc/canvas/index?title=' + encodeURIComponent(title)
+      url: this.canvasUrl(title)
     })
   },
 
   openTemplate(e) {
     const title = e.currentTarget.dataset.title || '模板导图'
     wx.navigateTo({
-      url: '/pages/pc/canvas/index?title=' + encodeURIComponent(title)
+      url: this.canvasUrl(title)
     })
   },
 

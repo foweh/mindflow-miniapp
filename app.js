@@ -1,6 +1,9 @@
 App({
   globalData: {
     isPC: false,
+    isTablet: false,
+    deviceMode: 'mobile',
+    deviceLabel: '手机',
     platform: '',
     windowWidth: 375,
     windowHeight: 667,
@@ -24,11 +27,19 @@ App({
     } catch (e) {}
 
     const platform = device.platform || ''
+    const width = win.windowWidth || 375
+    const isPC = ['windows', 'mac', 'ohos_pc'].indexOf(platform) > -1
+    const isTablet = !isPC && width >= 700
+    const deviceMode = isPC ? 'pc' : (isTablet ? 'tablet' : 'mobile')
+    const deviceLabel = deviceMode === 'pc' ? '电脑' : (deviceMode === 'tablet' ? '平板' : '手机')
 
     return {
       platform,
-      isPC: ['windows', 'mac', 'ohos_pc'].indexOf(platform) > -1,
-      windowWidth: win.windowWidth || 375,
+      isPC,
+      isTablet,
+      deviceMode,
+      deviceLabel,
+      windowWidth: width,
       windowHeight: win.windowHeight || 667,
       statusBarHeight: win.statusBarHeight || 20
     }

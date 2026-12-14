@@ -1,4 +1,4 @@
-<view class="pc-canvas-page">
+<view class="pc-canvas-page {{deviceClass}}">
   <view class="doc-topbar">
     <view class="doc-left">
       <button class="back-btn" bindtap="back">‹</button>
@@ -390,11 +390,14 @@
             <view class="collab-card">
               <view class="collab-card-head">
                 <view class="collab-dot"></view>
-                <text>同设备协作</text>
+                <text>实时协作</text>
                 <text class="collab-count">{{collabPeers}} 人</text>
               </view>
               <text class="collab-desc">{{collabStatus}} · 房间 {{collabCode}}</text>
-              <button class="collab-btn" bindtap="share">复制房间号</button>
+              <view class="collab-actions">
+                <button class="collab-btn" bindtap="share">复制邀请</button>
+                <button class="collab-btn ghost" bindtap="configCollabServer">服务器</button>
+              </view>
             </view>
           </block>
         </block>
@@ -466,7 +469,13 @@
           <view class="ai-panel">
             <text class="ai-kicker">AI 助手</text>
             <text class="ai-title">让这张图更完整</text>
-            <text class="ai-desc">基于当前 {{nodeCount}} 个节点，建议补充「错题复盘」和「每周模考」两个分支。</text>
+            <text class="ai-desc">基于当前 {{nodeCount}} 个节点，{{aiReady ? 'AI 会结合分支上下文给出可执行要点。' : '连接 GLM 后，AI 会结合分支上下文给出可执行要点。'}}</text>
+
+            <view wx:if="{{!aiReady}}" class="ai-connect" bindtap="connectAi">
+              <text class="ai-connect-dot"></text>
+              <text>连接智谱 GLM</text>
+              <text class="ai-connect-arrow">→</text>
+            </view>
 
             <view class="ai-suggest" wx:for="{{aiSuggestions}}" wx:key="*this" data-text="{{item}}" bindtap="applySuggestion">
               <text class="ai-suggest-plus">＋</text>
@@ -484,7 +493,7 @@
 
             <view class="ai-history">
               <text class="ai-history-label">最近一次</text>
-              <text class="ai-history-text">已为「高等数学」补充 3 个子主题</text>
+              <text class="ai-history-text">{{aiLastResult}}</text>
             </view>
           </view>
         </block>

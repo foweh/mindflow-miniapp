@@ -7,9 +7,11 @@ Page({
       : app.detect()
 
     setTimeout(() => {
+      const isWide = info.deviceMode === 'pc' || info.deviceMode === 'tablet'
+      const suffix = info.deviceMode === 'tablet' ? '?mode=tablet' : ''
       wx.reLaunch({
-        url: info.isPC
-          ? '/pages/pc/home/index'
+        url: isWide
+          ? '/pages/pc/home/index' + suffix
           : '/pages/mobile/home/index'
       })
     }, 260)

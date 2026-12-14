@@ -1591,6 +1591,22 @@
   font-size: 8px;
 }
 
+.collab-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.collab-actions .collab-btn {
+  flex: 1;
+  margin-top: 8px;
+}
+
+.collab-btn.ghost {
+  border-color: #d8e6d9;
+  background: #f7fbf7;
+  color: #6f8c72;
+}
+
 .ai-panel {
   margin-top: 0;
   border: 1px solid #f0d8cc;
@@ -1618,6 +1634,40 @@
   color: #9a7e72;
   font-size: 8px;
   line-height: 1.6;
+}
+
+.ai-connect {
+  height: 34px;
+  margin-top: 10px;
+  padding: 0 10px;
+  border: 1px solid rgba(238, 123, 92, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #b85139;
+  display: flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 650;
+  box-shadow: 0 5px 14px rgba(238, 123, 92, 0.08);
+}
+
+.ai-connect:hover {
+  background: #fff;
+  border-color: #ee7b5c;
+}
+
+.ai-connect-dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #ee7b5c;
+  box-shadow: 0 0 0 4px rgba(238, 123, 92, 0.12);
+}
+
+.ai-connect-arrow {
+  margin-left: auto;
+  font-size: 13px;
 }
 
 .ai-suggest {
@@ -1813,3 +1863,107 @@
     width: 84px;
   }
 }
+/* Tablet: keep the PC workbench, but rebalance panes for 834/1032 wide. */
+.pc-canvas-page.device-tablet .doc-topbar {
+  height: 54px;
+  padding: 0 12px;
+}
+
+.pc-canvas-page.device-tablet .doc-left {
+  width: 250px;
+}
+
+.pc-canvas-page.device-tablet .doc-right {
+  width: 186px;
+}
+
+.pc-canvas-page.device-tablet .doc-title {
+  max-width: 188px;
+}
+
+.pc-canvas-page.device-tablet .collab-pill,
+.pc-canvas-page.device-tablet .ghost-btn,
+.pc-canvas-page.device-tablet .more-btn,
+.pc-canvas-page.device-tablet .tool-group,
+.pc-canvas-page.device-tablet .key {
+  display: none;
+}
+
+.pc-canvas-page.device-tablet .outline-panel {
+  display: flex;
+  width: 186px;
+}
+
+.pc-canvas-page.device-tablet .inspector {
+  display: flex;
+  width: 238px;
+}
+
+.pc-canvas-page.device-tablet .doc-center {
+  display: flex;
+}
+
+.pc-canvas-page.device-tablet .pc-root {
+  width: 176px;
+  height: 72px;
+}
+
+.pc-canvas-page.device-tablet .pc-node {
+  width: 150px;
+}
+
+.pc-canvas-page.device-tablet .canvas-bar {
+  height: 44px;
+  padding: 0 10px;
+}
+
+.pc-canvas-page.device-tablet .mini-btn {
+  padding: 0 8px;
+  font-size: 9px;
+}
+
+.pc-canvas-page.device-tablet .inspector-body {
+  padding: 10px;
+}
+
+.pc-canvas-page.device-tablet .statusbar {
+  height: 28px;
+}
+
+@media (max-width: 760px) {
+  .pc-canvas-page.device-tablet .outline-panel {
+    display: none;
+  }
+
+  .pc-canvas-page.device-tablet .inspector {
+    display: none;
+  }
+}
+
+/* 宣传视频级微动效：节点入场、根节点呼吸、顶栏玻璃感 */
+.doc-topbar {
+  backdrop-filter: blur(16px) saturate(1.05);
+}
+
+@keyframes mfNodeIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pc-root {
+  animation: mfNodeIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pc-node {
+  animation: mfNodeIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes mfRootGlow {
+  0%, 100% { box-shadow: 0 18px 38px rgba(238, 123, 92, 0.24); }
+  50% { box-shadow: 0 22px 48px rgba(238, 123, 92, 0.34); }
+}
+
+.pc-root {
+  animation: mfNodeIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), mfRootGlow 5s ease-in-out 0.4s infinite;
+}
+

@@ -1,0 +1,16 @@
+{
+  "name": "mindflow-collab-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MindFlow realtime collaboration relay (room snapshot broadcast)",
+  "main": "collab-server.js",
+  "scripts": {
+    "start": "node collab-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

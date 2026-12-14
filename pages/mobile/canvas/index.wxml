@@ -28,19 +28,20 @@
       <view class="connector c3"></view>
       <view class="connector c4"></view>
 
-      <view class="root" bindtap="selectRoot">
-        <text>考研数学</text>
-        <text class="root-sub">4 个分支</text>
+      <view class="root" style="background: {{rootTone}};" bindtap="selectRoot">
+        <text style="font-size: {{rootSize}}px; font-weight: {{rootBold ? 800 : 500}};">{{rootText}}</text>
+        <text class="root-sub">{{branches.length}} 个分支</text>
       </view>
 
       <view
-        class="node {{activeId === item.id ? 'on' : ''}}"
+        class="node shape-{{item.shape || 'card'}} {{activeId === item.id ? 'on' : ''}} {{item.bold ? 'bold' : ''}}"
         wx:for="{{branches}}"
         wx:key="id"
-        style="left: {{item.x}}%; top: {{item.y}}%;"
+        style="left: {{item.x}}%; top: {{item.y}}%; font-size: {{item.size || 12}}px;"
         data-id="{{item.id}}"
         bindtap="selectBranch"
       >
+        <view class="node-tone" style="background: {{item.tone || '#EE7B5C'}};"></view>
         <input
           wx:if="{{editingNodeId === item.id}}"
           class="node-input"
@@ -81,5 +82,57 @@
       <text class="tool-ico">↗</text>
       <text>分享</text>
     </button>
+  </view>
+
+  <view wx:if="{{styleOpen}}" class="sheet-mask" bindtap="closeStyle">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-grab"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">节点样式</text>
+        <button class="sheet-done" bindtap="closeStyle">完成</button>
+      </view>
+
+      <text class="sheet-label">主题色</text>
+      <view class="swatch-row">
+        <view
+          wx:for="{{palette}}"
+          wx:key="*this"
+          class="swatch {{activeTone === item ? 'on' : ''}}"
+          style="background: {{item}};"
+          data-tone="{{item}}"
+          bindtap="setTone"
+        ></view>
+      </view>
+
+      <text class="sheet-label">形状</text>
+      <view class="seg-row">
+        <button class="seg {{activeShape === 'card' ? 'on' : ''}}" data-shape="card" bindtap="setShape">卡片</button>
+        <button class="seg {{activeShape === 'pill' ? 'on' : ''}}" data-shape="pill" bindtap="setShape">胶囊</button>
+      </view>
+
+      <text class="sheet-label">字号与字重</text>
+      <view class="stepper">
+        <button class="step-btn" bindtap="fontMinus">−</button>
+        <text class="step-value">{{activeSize}}</text>
+        <button class="step-btn" bindtap="fontPlus">＋</button>
+        <button class="bold-btn {{activeBold ? 'on' : ''}}" bindtap="toggleBold">B</button>
+      </view>
+
+      <button class="sheet-delete" bindtap="deleteActive">删除当前节点</button>
+    </view>
+  </view>
+
+  <view wx:if="{{shareOpen}}" class="sheet-mask" bindtap="closeShare">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-grab"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">分享这张导图</text>
+        <button class="sheet-done" bindtap="closeShare">关闭</button>
+      </view>
+      <text class="sheet-desc">房间 {{collabCode}} · 电脑端输入同一房间号即可一起编辑</text>
+      <button class="sheet-primary" open-type="share">转发给微信好友</button>
+      <button class="sheet-item" bindtap="copyInvite">复制协作邀请</button>
+      <button class="sheet-item" bindtap="copyMarkdown">复制 Markdown 大纲</button>
+    </view>
   </view>
 </view>

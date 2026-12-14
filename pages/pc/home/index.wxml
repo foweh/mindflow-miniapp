@@ -1,4 +1,4 @@
-<view class="pc-page">
+<view class="pc-page {{deviceClass}}">
   <view class="sidebar">
     <view class="pc-brand">
       <view class="pc-mark">M</view>

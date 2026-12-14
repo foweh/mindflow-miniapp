@@ -852,3 +852,111 @@
     width: 360px;
   }
 }
+/* Tablet: same workbench, separate proportions (834/1032 wide). */
+.pc-page.device-tablet .sidebar {
+  width: 196px;
+  padding: 18px 12px 12px;
+}
+
+.pc-page.device-tablet .pc-brand {
+  padding-bottom: 18px;
+}
+
+.pc-page.device-tablet .new-map {
+  height: 38px;
+  margin-bottom: 14px;
+}
+
+.pc-page.device-tablet .topbar {
+  height: 58px;
+  padding: 0 22px;
+}
+
+.pc-page.device-tablet .content {
+  padding: 0 22px;
+}
+
+.pc-page.device-tablet .hero {
+  padding: 22px 0 18px;
+}
+
+.pc-page.device-tablet .hero-title {
+  font-size: 27px;
+}
+
+.pc-page.device-tablet .hero-sub {
+  font-size: 12px;
+}
+
+.pc-page.device-tablet .map-card {
+  width: calc(50% - 10px);
+  margin-right: 10px;
+}
+
+.pc-page.device-tablet .template-card {
+  width: calc(50% - 10px);
+  margin-right: 10px;
+}
+
+.pc-page.device-tablet .template-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.pc-page.device-tablet .template-card {
+  flex: 0 0 48.6%;
+  width: 48.6%;
+  margin-right: 0;
+  margin-bottom: 10px;
+}
+
+.pc-page.device-tablet .stat-card {
+  width: 31%;
+  margin-right: 3.5%;
+}
+
+.pc-page.device-tablet .stat-card:last-child {
+  margin-right: 0;
+}
+
+.pc-page.device-tablet .card-visual {
+  height: 128px;
+}
+
+.pc-page.device-tablet .quick {
+  width: 300px;
+}
+
+.pc-page.device-tablet .search-box {
+  width: 230px;
+}
+
+/* 首页入场与卡片细节 */
+@keyframes mfRiseIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero {
+  animation: mfRiseIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.stat-card {
+  animation: mfRiseIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.stat-card:nth-child(2) { animation-delay: 0.04s; }
+.stat-card:nth-child(3) { animation-delay: 0.08s; }
+
+.map-card,
+.template-card {
+  animation: mfRiseIn 0.46s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.map-card:nth-child(2) { animation-delay: 0.04s; }
+.map-card:nth-child(3) { animation-delay: 0.08s; }
+.map-card:nth-child(4) { animation-delay: 0.12s; }
+.template-card:nth-child(2) { animation-delay: 0.05s; }
+.template-card:nth-child(3) { animation-delay: 0.1s; }
+.template-card:nth-child(4) { animation-delay: 0.15s; }
+

@@ -27,9 +27,11 @@ Page({
   },
 
   generate() {
-    const title = (this.data.prompt || '').trim() || '新建思维导图'
+    const prompt = (this.data.prompt || '').trim()
+    const title = prompt || '新建思维导图'
     wx.navigateTo({
-      url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(title)
+      url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(title) +
+        (prompt ? '&prompt=' + encodeURIComponent(prompt) : '')
     })
   },
 
