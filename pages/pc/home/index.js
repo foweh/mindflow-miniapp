@@ -4,6 +4,7 @@ const { parseOutline } = require('../../../core/outline-parser')
 const { treeToBranches, saveOutlineSeed } = require('../../../core/seed')
 const Ent = require('../../../core/entitlement')
 const Reporter = require('../../../core/error-report')
+const Settings = require('../../../core/settings')
 
 Page({
   data: {
@@ -25,6 +26,7 @@ Page({
     scrollTarget: '',
     deviceMode: 'pc',
     deviceClass: 'device-pc',
+    nickname: '',
     collabOpen: false,
     roomCode: 'MF-8K2Q',
     onlineCount: 3,
@@ -45,12 +47,14 @@ Page({
     this.setData({
       isPC: app.globalData.isPC,
       deviceMode: mode,
-      deviceClass: 'device-' + mode
+      deviceClass: 'device-' + mode,
+      nickname: Settings.getSettings().nickname || ''
     })
     this.refreshPlan()
   },
 
   onShow() {
+    this.setData({ nickname: Settings.getSettings().nickname || '' })
     this.refreshPlan()
   },
 

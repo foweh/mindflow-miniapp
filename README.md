@@ -5,6 +5,14 @@
 
 同一个 AppID、一个代码包、两套页面树：手机不是把 PC 页面拉窄，PC 也不是把手机页面放大。启动时按设备信息分流到 `pages/mobile/*` 或 `pages/pc/*`。
 
+## 界面预览
+
+| 手机首页 | 会员中心 | 我的 |
+| --- | --- | --- |
+| <img src="docs/assets/首页-2026-12-14.png" width="220" /> | <img src="docs/assets/会员中心-双档-2026-12-14.png" width="220" /> | <img src="docs/assets/我的-永久会员-2026-12-14.png" width="220" /> |
+
+更多验收截图见 [`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md) 第 7 节。
+
 ## 开发流程
 
 通用规则不在本仓库复述，按下面链接去协议仓库查：
@@ -104,7 +112,7 @@ flowchart LR
 
 ## 打开方式
 
-1. 微信开发者工具 → 导入项目 → 选择 `H:\小程序设计\mindflow-miniapp`。
+1. 微信开发者工具 → 导入项目 → 选择 `mindflow-miniapp`。
 2. AppID 已填 `wx60a5c23d24e10401`；基础库 3.6.0+（键盘事件 `wx.onKeyDown` 需要 3.6.0+）。
 3. 手机预览：模拟器选 iPhone / Android，默认进入 `pages/mobile/home/index`。
 4. PC 预览：开发者工具打开 `pages/pc/canvas/index`，或工具栏预览 → PC 端。
@@ -119,6 +127,16 @@ npm start
 ```
 
 默认 `ws://127.0.0.1:8787`，健康检查 `http://127.0.0.1:8787/health`；协议与部署细节见 [`server/README.md`](server/README.md)。
+
+## 项目状态（开源版）
+
+- 可运行：手机 / PC 双端页面、画布编辑、导出分享图、本地草稿、会员与额度、使用调查、异常记录都已打通。
+- 未接生产：真实微信支付、异常上报服务端、账号体系、云端同步仍是空配置，默认只走本地模拟 / 内测开通。
+- 合规边界：个人主体小程序不能开“深度合成”类目，AI 生成能力不要直接作为线上服务上线；开源版定位是作品集与本地演示。
+
+## 开源协议
+
+[MIT](LICENSE)。欢迎提 Issue / PR，改动前先看 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [SECURITY.md](SECURITY.md)。
 
 ## 需要在 GitHub 网页手动开启
 

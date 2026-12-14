@@ -44,9 +44,9 @@
 
     <view class="side-foot">
       <view class="side-user" bindtap="openMember">
-        <view class="avatar small">热</view>
+        <view class="avatar small">{{nickname ? nickname[0] : 'M'}}</view>
         <view>
-          <text class="user-name">热合曼</text>
+          <text class="user-name">{{nickname || '同学'}}</text>
           <text class="user-plan">{{planText}}</text>
         </view>
       </view>
@@ -76,7 +76,7 @@
           <text wx:else class="search-key">⌘K</text>
         </view>
         <button class="top-btn" bindtap="openCanvas">＋ 新建</button>
-        <view class="avatar">热</view>
+        <view class="avatar">{{nickname ? nickname[0] : 'M'}}</view>
       </view>
     </view>
 
@@ -84,7 +84,7 @@
       <view class="hero" id="home-section">
         <view class="hero-copy">
           <text class="eyebrow">MONDAY · 12/14</text>
-          <text class="hero-title">下午好，热合曼</text>
+          <text class="hero-title">下午好，{{nickname || '同学'}}</text>
           <text class="hero-sub">把想法整理成结构，再把结构讲清楚。</text>
           <view class="quick-examples">
             <text class="example-label">试试</text>

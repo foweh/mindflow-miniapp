@@ -2,10 +2,12 @@ const app = getApp()
 const { styles, recentMaps, templates } = require('../../../core/mock')
 const { parseOutline } = require('../../../core/outline-parser')
 const { treeToBranches, saveOutlineSeed } = require('../../../core/seed')
+const Settings = require('../../../core/settings')
 
 Page({
   data: {
     statusBarHeight: 20,
+    nickname: '',
     styles,
     recent: recentMaps[0],
     templates,
@@ -18,8 +20,13 @@ Page({
 
   onLoad() {
     this.setData({
-      statusBarHeight: app.globalData.statusBarHeight || 20
+      statusBarHeight: app.globalData.statusBarHeight || 20,
+      nickname: Settings.getSettings().nickname || ''
     })
+  },
+
+  onShow() {
+    this.setData({ nickname: Settings.getSettings().nickname || '' })
   },
 
   pickStyle(e) {

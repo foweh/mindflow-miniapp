@@ -15,7 +15,7 @@
   <scroll-view class="m-scroll" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="hello">
       <text class="kicker">MONDAY · 12/14</text>
-      <text class="hello-title">下午好，热合曼</text>
+      <text class="hello-title">下午好，{{nickname || '同学'}}</text>
       <text class="hello-sub">把脑子里的线，画成一张图。</text>
     </view>
 

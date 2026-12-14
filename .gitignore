@@ -1,5 +1,6 @@
 node_modules/
 .DS_Store
+project.private.config.json
 app.miniapp.json
 project.miniapp.json
 i18n/

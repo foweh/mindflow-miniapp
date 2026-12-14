@@ -1,7 +1,7 @@
 # MindFlow 代码审计报告（项目专属证据）
 
 - 审计日期：2026-12-14
-- 审计范围：小程序 `core/**`、`server/**`、`app.js`、`pages/**`（`.js/.wxml/.wxss`）；H5 `H:\小程序设计\mindflow-h5`（`src/**`、`assets/style.css`、根 `index.html`，**只读未改**）。
+- 审计范围：小程序 `core/**`、`server/**`、`app.js`、`pages/**`（`.js/.wxml/.wxss`）；H5 `mindflow-h5`（`src/**`、`assets/style.css`、根 `index.html`，**只读未改**）。
 - 可改动范围：仅 `core/**`、`server/**`、`app.js`；`pages/**` 只列待办，未改代码（另一代理正在改页面）。
 - 基准规范：见 `docs/code-style.md`（内部协议仓库 `foweh/ai-dev-protocol` + 阿里前端规约 + 腾讯 TDesign + 微信性能评分）。
 - 分级口径：**P0** 崩溃 / 数据丢失 / 密钥泄漏 / 接口被滥用 / 用户可见功能错误；**P1** 健壮性、竞态、资源清理、安全加固；**P2** 风格、可维护性、体验优化。
@@ -223,7 +223,7 @@ A saw presence peers=1 after B left
 - 初次：`33 problems (33 errors, 1 warning)`，主要为缺小程序/Node 全局声明、空 catch、`prefer-const`。
 - 补齐 `eslint.config.js` 全局与规则、修正 `core/collab.js` 后复跑：
 ```
-H:\小程序设计\mindflow-miniapp\pages\pc\canvas\index.js
+mindflow-miniapp\pages\pc\canvas\index.js
   630:14  error  'e' is defined but never used. ... no-unused-vars
 
 ✖ 1 problem (1 error, 0 warnings)
@@ -243,7 +243,7 @@ SECRET_SCAN_OK 扫描 43 个文件，未发现硬编码密钥
 - 密钥：`scripts/scan-secrets.js` 正则匹配 `ghp_`、`sk-`、`32hex.8+`、字面量 `Authorization`，挂入 `npm run lint`。
 - 规范条目：`docs/code-style.md` §3 setData 粒度、§4 生命周期清理、§5 尺寸常量、§7 命名、§8 错误码与降级、§9 密钥不落库。
 
-## 6. H5 只读审计（`H:\小程序设计\mindflow-h5`，未修改任何文件）
+## 6. H5 只读审计（`mindflow-h5`，未修改任何文件）
 
 > H5 不在本仓库 git 内，由另一代理修改；本节仅列问题与建议。核心模块 `quota/share/save/generation/map-model/history` 状态机、幂等、退避、白盒测试覆盖较完整，未发现硬编码密钥。
 
