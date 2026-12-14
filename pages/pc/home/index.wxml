@@ -1,0 +1,189 @@
+<view class="pc-page">
+  <view class="sidebar">
+    <view class="pc-brand">
+      <view class="pc-mark">M</view>
+      <view>
+        <text class="pc-name">MindFlow</text>
+        <text class="pc-sub">AI 思维工作台</text>
+      </view>
+    </view>
+
+    <button class="new-map" bindtap="openCanvas">
+      <text class="plus">＋</text>
+      <text>新建导图</text>
+      <text class="shortcut">N</text>
+    </button>
+
+    <view class="side-nav">
+      <view class="nav-item {{activeNav === 'home' ? 'on' : ''}}" data-nav="home" bindtap="switchNav">
+        <text class="nav-ico">⌂</text>
+        <text>工作台</text>
+      </view>
+      <view class="nav-item" data-nav="maps" bindtap="switchNav">
+        <text class="nav-ico">◷</text>
+        <text>我的导图</text>
+      </view>
+      <view class="nav-item" data-nav="templates" bindtap="switchNav">
+        <text class="nav-ico">▦</text>
+        <text>模板库</text>
+      </view>
+      <view class="nav-item" data-nav="collab" bindtap="switchNav">
+        <text class="nav-ico">◎</text>
+        <text>协作空间</text>
+        <text class="nav-badge">1</text>
+      </view>
+    </view>
+
+    <view class="side-label">最近打开</view>
+    <view class="side-recent">
+      <view class="side-map" wx:for="{{recentMaps}}" wx:key="id">
+        <view class="side-dot"></view>
+        <text>{{item.title}}</text>
+      </view>
+    </view>
+
+    <view class="side-foot">
+      <view class="side-user">
+        <view class="avatar small">热</view>
+        <view>
+          <text class="user-name">热合曼</text>
+          <text class="user-plan">免费版 · 3/3</text>
+        </view>
+      </view>
+      <text class="settings">⚙</text>
+    </view>
+  </view>
+
+  <view class="main">
+    <view class="topbar">
+      <view class="crumbs">
+        <text class="crumb">工作台</text>
+        <text class="crumb-sep">/</text>
+        <text class="crumb now">最近</text>
+      </view>
+      <view class="top-actions">
+        <view class="search-box">
+          <text class="search-ico">⌕</text>
+          <input class="search" placeholder="搜索导图、节点或模板" />
+        </view>
+        <button class="top-btn" bindtap="openCanvas">＋ 新建</button>
+        <view class="avatar">热</view>
+      </view>
+    </view>
+
+    <scroll-view class="content" scroll-y enhanced show-scrollbar="{{false}}">
+      <view class="hero">
+        <view class="hero-copy">
+          <text class="eyebrow">MONDAY · 12/14</text>
+          <text class="hero-title">下午好，热合曼</text>
+          <text class="hero-sub">把想法整理成结构，再把结构讲清楚。</text>
+        </view>
+
+        <view class="quick">
+          <text class="quick-label">快速开始</text>
+          <textarea
+            class="quick-input"
+            value="{{prompt}}"
+            bindinput="onPromptInput"
+            placeholder="输入主题，例如：三创赛路演结构"
+            maxlength="200"
+            auto-height
+          ></textarea>
+          <view class="quick-foot">
+            <view class="quick-styles">
+              <view
+                class="quick-chip {{activeStyle === item.key ? 'on' : ''}}"
+                wx:for="{{styles}}"
+                wx:key="key"
+                data-key="{{item.key}}"
+                bindtap="pickStyle"
+              >
+                <view class="quick-dot" style="background: {{item.color}}"></view>
+                <text>{{item.name}}</text>
+              </view>
+            </view>
+            <button class="quick-btn" bindtap="generate">生成导图 →</button>
+          </view>
+        </view>
+      </view>
+
+      <view class="stat-row">
+        <view class="stat-card" wx:for="{{stats}}" wx:key="label">
+          <text class="stat-label">{{item.label}}</text>
+          <view class="stat-value">
+            <text>{{item.value}}</text>
+            <text class="stat-unit">{{item.unit}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="section">
+        <view>
+          <text class="section-title">最近编辑</text>
+          <text class="section-sub">继续上次的思路</text>
+        </view>
+        <text class="section-link">查看全部 →</text>
+      </view>
+
+      <view class="recent-grid">
+        <view class="map-card" wx:for="{{recentMaps}}" wx:key="id" bindtap="openCanvas">
+          <view class="card-top">
+            <text class="card-badge">{{item.badge}}</text>
+            <text class="card-more">···</text>
+          </view>
+          <view class="card-visual">
+            <view class="cv-line l1"></view>
+            <view class="cv-line l2"></view>
+            <view class="cv-line l3"></view>
+            <view class="cv-root">{{item.title}}</view>
+            <view class="cv-node n1">分支 A</view>
+            <view class="cv-node n2">分支 B</view>
+            <view class="cv-node n3">分支 C</view>
+          </view>
+          <view class="card-info">
+            <text class="card-title">{{item.title}}</text>
+            <text class="card-meta">{{item.meta}}</text>
+            <view class="progress">
+              <view class="progress-bar" style="width: {{item.progress}}%"></view>
+            </view>
+          </view>
+        </view>
+
+        <view class="map-card blank" bindtap="openCanvas">
+          <view class="blank-plus">＋</view>
+          <text class="blank-title">新建空白导图</text>
+          <text class="blank-sub">从中心主题开始</text>
+        </view>
+      </view>
+
+      <view class="section">
+        <view>
+          <text class="section-title">模板库</text>
+          <text class="section-sub">按场景选一个起点</text>
+        </view>
+        <text class="section-link">全部模板 →</text>
+      </view>
+
+      <view class="template-row">
+        <view
+          class="template-card"
+          wx:for="{{templates}}"
+          wx:key="id"
+          data-title="{{item.title}}"
+          bindtap="openTemplate"
+        >
+          <view class="template-thumb" style="background: {{item.color}}">
+            <view class="tt-root"></view>
+            <view class="tt-line a"></view>
+            <view class="tt-line b"></view>
+            <view class="tt-line c"></view>
+          </view>
+          <view class="template-info">
+            <text class="template-title">{{item.title}}</text>
+            <text class="template-tag">{{item.tag}}</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

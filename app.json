@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "pages/entry/index",
+    "pages/mobile/home/index",
+    "pages/mobile/canvas/index",
+    "pages/pc/home/index",
+    "pages/pc/canvas/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#FAF6F2",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "MindFlow",
+    "backgroundColor": "#FAF6F2",
+    "backgroundTextStyle": "light"
+  },
+  "resizable": true,
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,9 @@
+{
+  "desc": "MindFlow 双端小程序页面索引",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

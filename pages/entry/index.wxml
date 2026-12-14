@@ -1,0 +1,6 @@
+<view class="entry">
+  <view class="entry-mark">M</view>
+  <text class="entry-name">MindFlow</text>
+  <text class="entry-hint">正在准备你的工作台</text>
+  <view class="entry-dots"><view class="dot"></view><view class="dot"></view><view class="dot"></view></view>
+</view>

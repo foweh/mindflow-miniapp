@@ -1,0 +1,85 @@
+<view class="canvas-page">
+  <view style="height: {{statusBarHeight}}px"></view>
+
+  <view class="canvas-top">
+    <button class="icon-btn" bindtap="back">‹</button>
+    <view class="title-wrap" bindtap="startRename">
+      <input
+        wx:if="{{editing}}"
+        class="title-input"
+        value="{{title}}"
+        focus="{{editing}}"
+        maxlength="24"
+        bindblur="commitTitle"
+        bindconfirm="commitTitle"
+      />
+      <text wx:else class="title-text">{{title}}</text>
+      <text class="sync">已保存</text>
+    </view>
+    <button class="icon-btn" bindtap="share">···</button>
+  </view>
+
+  <view class="canvas-stage">
+    <view class="canvas-grid"></view>
+
+    <view class="map" style="transform: scale({{scale}});">
+      <view class="connector c1"></view>
+      <view class="connector c2"></view>
+      <view class="connector c3"></view>
+      <view class="connector c4"></view>
+
+      <view class="root" bindtap="selectRoot">
+        <text>考研数学</text>
+        <text class="root-sub">4 个分支</text>
+      </view>
+
+      <view
+        class="node {{activeId === item.id ? 'on' : ''}}"
+        wx:for="{{branches}}"
+        wx:key="id"
+        style="left: {{item.x}}%; top: {{item.y}}%;"
+        data-id="{{item.id}}"
+        bindtap="selectBranch"
+      >
+        <input
+          wx:if="{{editingNodeId === item.id}}"
+          class="node-input"
+          value="{{item.text}}"
+          focus="{{editingNodeId === item.id}}"
+          data-id="{{item.id}}"
+          bindblur="commitNode"
+          bindconfirm="commitNode"
+          catchtap="noop"
+        />
+        <text wx:else>{{item.text}}</text>
+      </view>
+    </view>
+
+    <view class="zoom">
+      <button class="zoom-btn" bindtap="zoomIn">＋</button>
+      <text class="zoom-value">{{zoomText}}</text>
+      <button class="zoom-btn" bindtap="zoomOut">－</button>
+    </view>
+
+    <view class="canvas-hint">双击节点就地改名 · 单击节点选中</view>
+  </view>
+
+  <view class="bottom-tools safe-bottom">
+    <button class="tool-btn" bindtap="addNode">
+      <text class="tool-ico">＋</text>
+      <text>节点</text>
+    </button>
+    <button class="tool-btn {{aiBusy ? 'busy' : ''}}" bindtap="aiExpand">
+      <text class="tool-ico">✦</text>
+      <text>{{aiBusy ? '扩写中' : 'AI 扩写'}}</text>
+    </button>
+    <button class="tool-btn" bindtap="stylePanel">
+      <text class="tool-ico">◎</text>
+      <text>样式</text>
+    </button>
+    <button class="tool-btn" bindtap="share">
+      <text class="tool-ico">↗</text>
+      <text>分享</text>
+    </button>
+  </view>
+</view>

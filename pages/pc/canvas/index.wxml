@@ -1,0 +1,196 @@
+<view class="pc-canvas-page">
+  <view class="doc-topbar">
+    <view class="doc-left">
+      <button class="back-btn" bindtap="back">‹</button>
+      <view class="doc-mark">M</view>
+      <view class="doc-title" bindtap="startRenameTitle">
+        <input
+          wx:if="{{editingTitle}}"
+          class="title-input"
+          value="{{title}}"
+          focus="{{editingTitle}}"
+          maxlength="30"
+          bindblur="commitTitle"
+          bindconfirm="commitTitle"
+        />
+        <text wx:else class="title-text">{{title}}</text>
+        <text class="saved">已保存 · 刚刚</text>
+      </view>
+    </view>
+
+    <view class="doc-tools">
+      <button class="tool-pill on">选择</button>
+      <button class="tool-pill">手形</button>
+      <view class="tool-sep"></view>
+      <button class="tool-pill">↶</button>
+      <button class="tool-pill">↷</button>
+      <view class="tool-sep"></view>
+      <button class="tool-pill">适应画布</button>
+    </view>
+
+    <view class="doc-right">
+      <view class="collab-pill">
+        <view class="collab-dot"></view>
+        <text>协作 2 人</text>
+      </view>
+      <button class="ghost-btn" bindtap="share">分享</button>
+      <button class="primary-btn" bindtap="share">导出</button>
+      <view class="avatar">热</view>
+    </view>
+  </view>
+
+  <view class="workspace">
+    <view class="outline-panel">
+      <view class="panel-head">
+        <text>大纲</text>
+        <text class="panel-plus">＋</text>
+      </view>
+      <scroll-view class="outline-list" scroll-y>
+        <view
+          class="outline-item level-{{item.level}} {{activeId === item.id ? 'on' : ''}}"
+          wx:for="{{outline}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="selectOutline"
+        >
+          <text class="outline-dot"></text>
+          <text class="outline-text">{{item.text}}</text>
+        </view>
+      </scroll-view>
+      <view class="outline-foot">
+        <text>节点 12</text>
+        <text>字数 68</text>
+      </view>
+    </view>
+
+    <view class="center-panel">
+      <view class="canvas-bar">
+        <view class="style-tabs">
+          <view
+            class="style-tab {{activeStyle === item.key ? 'on' : ''}}"
+            wx:for="{{styles}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            bindtap="pickStyle"
+          >
+            <view class="style-dot" style="background: {{item.color}}"></view>
+            <text>{{item.name}}</text>
+          </view>
+        </view>
+        <view class="canvas-actions">
+          <button class="mini-btn" bindtap="addNode">＋ 节点</button>
+          <button class="mini-btn" bindtap="aiExpand">{{aiBusy ? '扩写中…' : '✦ AI 扩写'}}</button>
+        </view>
+      </view>
+
+      <view class="stage">
+        <view class="stage-grid"></view>
+
+        <view class="map" style="transform: scale({{scale}});">
+          <view class="pc-connector c1"></view>
+          <view class="pc-connector c2"></view>
+          <view class="pc-connector c3"></view>
+          <view class="pc-connector c4"></view>
+
+          <view class="pc-root" bindtap="selectOutline" data-id="root">
+            <text class="root-title">考研数学</text>
+            <text class="root-sub">12 个节点 · 4 个分支</text>
+          </view>
+
+          <view
+            class="pc-node {{activeId === item.id ? 'on' : ''}}"
+            wx:for="{{branches}}"
+            wx:key="id"
+            style="left: {{item.x}}%; top: {{item.y}}%;"
+            data-id="{{item.id}}"
+            bindtap="selectBranch"
+          >
+            <view class="node-top">
+              <view class="node-dot" style="background: {{item.tone}};"></view>
+              <text class="node-label">分支 {{index + 1}}</text>
+            </view>
+            <input
+              wx:if="{{editingNodeId === item.id}}"
+              class="node-input"
+              value="{{item.text}}"
+              focus="{{editingNodeId === item.id}}"
+              data-id="{{item.id}}"
+              bindblur="commitNode"
+              bindconfirm="commitNode"
+              catchtap="noop"
+            />
+            <text wx:else class="node-text">{{item.text}}</text>
+          </view>
+        </view>
+
+        <view class="zoom-box">
+          <button class="zoom-btn" bindtap="zoomIn">＋</button>
+          <text class="zoom-text">{{zoomText}}</text>
+          <button class="zoom-btn" bindtap="zoomOut">－</button>
+        </view>
+
+        <view class="stage-tip">双击节点就地编辑 · 拖动空白处平移 · 滚轮缩放</view>
+      </view>
+    </view>
+
+    <view class="inspector">
+      <view class="inspector-tabs">
+        <text class="ins-tab on">节点</text>
+        <text class="ins-tab">样式</text>
+        <text class="ins-tab">AI</text>
+      </view>
+
+      <scroll-view class="inspector-body" scroll-y>
+        <view class="ins-block">
+          <text class="ins-label">当前节点</text>
+          <text class="ins-title">{{activeText}}</text>
+          <text class="ins-note">分支 · 第 1 层</text>
+        </view>
+
+        <view class="ins-block">
+          <text class="ins-label">文字</text>
+          <view class="ins-row">
+            <view class="ins-field">14 px</view>
+            <view class="ins-field">Regular</view>
+            <view class="ins-field icon">B</view>
+          </view>
+        </view>
+
+        <view class="ins-block">
+          <text class="ins-label">节点颜色</text>
+          <view class="swatch-row">
+            <view class="swatch on" style="background: #EE7B5C;"></view>
+            <view class="swatch" style="background: #7BAE7F;"></view>
+            <view class="swatch" style="background: #7B9FE0;"></view>
+            <view class="swatch" style="background: #C58BE0;"></view>
+            <view class="swatch" style="background: #E0A458;"></view>
+          </view>
+        </view>
+
+        <view class="ins-block">
+          <text class="ins-label">节点操作</text>
+          <button class="wide-btn" bindtap="addNode">＋ 添加子节点</button>
+          <button class="wide-btn" bindtap="aiExpand">{{aiBusy ? 'AI 扩写中…' : '✦ AI 扩写这个节点'}}</button>
+          <button class="wide-btn danger">删除节点</button>
+        </view>
+
+        <view class="collab-card">
+          <view class="collab-card-head">
+            <view class="collab-dot"></view>
+            <text>实时协作</text>
+            <text class="collab-count">2 人</text>
+          </view>
+          <text class="collab-desc">热合曼、你 · 同一张图同步中</text>
+          <button class="collab-btn" bindtap="share">复制邀请链接</button>
+        </view>
+
+        <view class="ai-card">
+          <text class="ai-kicker">AI 助手</text>
+          <text class="ai-title">这张图还可以更完整</text>
+          <text class="ai-desc">基于当前 12 个节点，建议补充「错题复盘」和「每周模考」。</text>
+          <button class="ai-btn" bindtap="aiExpand">一键补全 →</button>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

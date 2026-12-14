@@ -1,0 +1,132 @@
+<view class="page">
+  <view style="height: {{statusBarHeight}}px"></view>
+
+  <view class="m-nav">
+    <view class="brand">
+      <view class="brand-mark">M</view>
+      <text class="brand-name">MindFlow</text>
+    </view>
+    <view class="quota">
+      <view class="quota-dot"></view>
+      <text>今日 3/3</text>
+    </view>
+  </view>
+
+  <scroll-view class="m-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="hello">
+      <text class="kicker">MONDAY · 12/14</text>
+      <text class="hello-title">下午好，热合曼</text>
+      <text class="hello-sub">把脑子里的线，画成一张图。</text>
+    </view>
+
+    <view class="recent-card" bindtap="openCanvas">
+      <view class="recent-head">
+        <text class="recent-badge">最近编辑</text>
+        <text class="recent-more">···</text>
+      </view>
+
+      <view class="recent-map">
+        <view class="rm-line l1"></view>
+        <view class="rm-line l2"></view>
+        <view class="rm-line l3"></view>
+        <view class="rm-root">考研数学</view>
+        <view class="rm-node n1">高等数学</view>
+        <view class="rm-node n2">线性代数</view>
+        <view class="rm-node n3">概率论</view>
+      </view>
+
+      <view class="recent-info">
+        <view>
+          <text class="recent-title">{{recent.title}}</text>
+          <text class="recent-meta">{{recent.meta}}</text>
+        </view>
+        <view class="recent-go">→</view>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">新建导图</text>
+      <text class="section-note">选一个结构</text>
+    </view>
+
+    <scroll-view class="style-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="style-list">
+        <view
+          class="style-item {{activeStyle === item.key ? 'on' : ''}}"
+          wx:for="{{styles}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="pickStyle"
+        >
+          <view class="style-swatch" style="background: {{item.color}}"></view>
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="ask-card">
+      <textarea
+        class="ask-input"
+        value="{{prompt}}"
+        bindinput="onPromptInput"
+        placeholder="输入主题，例如：三创赛路演结构"
+        maxlength="200"
+        auto-height
+      ></textarea>
+      <view class="ask-foot">
+        <view class="ask-tools">
+          <text class="tool">＋</text>
+          <text class="tool">语音</text>
+        </view>
+        <button class="generate" bindtap="generate">
+          <text>生成导图</text>
+          <text class="arrow">→</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">模板</text>
+      <text class="section-note">全部</text>
+    </view>
+
+    <view class="tpl-grid">
+      <view
+        class="tpl-card"
+        wx:for="{{templates}}"
+        wx:key="id"
+        data-title="{{item.title}}"
+        bindtap="openTemplate"
+      >
+        <view class="tpl-thumb" style="background: {{item.color}}">
+          <view class="tpl-line"></view>
+          <view class="tpl-line short"></view>
+          <view class="tpl-line tiny"></view>
+        </view>
+        <text class="tpl-title">{{item.title}}</text>
+        <text class="tpl-tag">{{item.tag}}</text>
+      </view>
+    </view>
+
+    <view class="bottom-space"></view>
+  </scroll-view>
+
+  <view class="tabbar safe-bottom">
+    <view class="tab on" data-tab="home" bindtap="switchTab">
+      <text class="tab-icon">⌂</text>
+      <text>首页</text>
+    </view>
+    <view class="tab" data-tab="history" bindtap="switchTab">
+      <text class="tab-icon">◷</text>
+      <text>我的导图</text>
+    </view>
+    <view class="tab" data-tab="templates" bindtap="switchTab">
+      <text class="tab-icon">▦</text>
+      <text>模板</text>
+    </view>
+    <view class="tab" data-tab="mine" bindtap="switchTab">
+      <text class="tab-icon">☺</text>
+      <text>我的</text>
+    </view>
+  </view>
+</view>
