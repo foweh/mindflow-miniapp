@@ -137,5 +137,5 @@
     <view class="bottom-space"></view>
   </scroll-view>
 
-  <tabbar active="home" />
+  <tabbar id="tabbar" active="home" />
 </view>

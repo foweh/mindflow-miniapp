@@ -86,5 +86,5 @@
     </view>
   </view>
 
-  <tabbar active="mine" />
+  <tabbar id="tabbar" active="mine" />
 </view>

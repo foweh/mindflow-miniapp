@@ -52,5 +52,5 @@
     <view class="bottom-space"></view>
   </scroll-view>
 
-  <tabbar active="templates" />
+  <tabbar id="tabbar" active="templates" />
 </view>

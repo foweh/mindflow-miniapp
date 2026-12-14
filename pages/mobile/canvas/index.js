@@ -52,7 +52,7 @@ Page({
   onLoad(options) {
     this.lastTap = { id: '', time: 0 }
     const title = options.title ? decodeURIComponent(options.title) : '考研数学冲刺计划'
-    const rootText = title.indexOf('考研') > -1 ? '考研数学' : (title.length > 10 ? title.slice(0, 10) : title)
+    const rootText = title.length > 10 ? title.slice(0, 10) + '…' : title
     this._seedPrompt = options.prompt ? decodeURIComponent(options.prompt) : ''
     const room = options.room ? decodeURIComponent(options.room) : 'MF-8K2Q'
     const seed = options.tpl ? buildSeed(findTemplate(decodeURIComponent(options.tpl))) : null

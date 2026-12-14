@@ -38,11 +38,6 @@ function removeStorage(key) {
   } catch (err) {}
 }
 
-function parseNodeCount(meta) {
-  const match = String(meta || '').match(/(\d+)/)
-  return match ? Number(match[1]) : 0
-}
-
 function draftIdFromKey(key) {
   for (const prefix of DRAFT_PREFIXES) {
     if (key.indexOf(prefix) === 0) return key.slice(prefix.length)
@@ -72,7 +67,23 @@ function readDrafts() {
       source: 'draft'
     })
   })
-  return records.sort((a, b) => b.updatedAt - a.updatedAt)
+
+  // 同一张图可能同时存在 PC/手机两份草稿，按标题去重，优先手机草稿与最新版本
+  const byTitle = new Map()
+  records.forEach((item) => {
+    const prev = byTitle.get(item.title)
+    if (!prev) {
+      byTitle.set(item.title, item)
+      return
+    }
+    const itemMobile = item.storageKey.indexOf(DRAFT_PREFIXES[1]) === 0
+    const prevMobile = prev.storageKey.indexOf(DRAFT_PREFIXES[1]) === 0
+    if ((itemMobile && !prevMobile) || (itemMobile === prevMobile && item.updatedAt > prev.updatedAt)) {
+      byTitle.set(item.title, item)
+    }
+  })
+
+  return Array.from(byTitle.values()).sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 function readRemovedSeeds() {
@@ -84,15 +95,17 @@ function readSeeds() {
   const removed = readRemovedSeeds()
   const now = Date.now()
   return recentMaps
-    .filter((map) => removed.indexOf(map.id) === -1)
+    .filter((map) => removed.indexOf('seed_' + map.id) === -1)
     .map((map, index) => {
-      const nodeCount = parseNodeCount(map.meta)
+      const names = Array.isArray(map.branches) && map.branches.length
+        ? map.branches
+        : ['分支 A', '分支 B', '分支 C']
       return {
         id: 'seed_' + map.id,
         title: map.title,
         rootText: map.title,
-        branches: [{ text: '分支 A' }, { text: '分支 B' }, { text: '分支 C' }],
-        nodeCount,
+        branches: names.map((text) => ({ text })),
+        nodeCount: names.length + 1,
         updatedAt: now - (SEED_OFFSETS[index % SEED_OFFSETS.length]),
         badge: map.badge,
         color: '#EE7B5C',
@@ -110,9 +123,18 @@ function getMaps() {
 
 function deleteMap(record) {
   if (!record) return false
-  if (record.source === 'draft' && record.storageKey) {
-    removeStorage(record.storageKey)
-    return true
+  if (record.source === 'draft') {
+    const id = record.id.indexOf('draft_') === 0 ? record.id.slice(6) : ''
+    const backups = []
+    DRAFT_PREFIXES.forEach((prefix) => {
+      const key = prefix + id
+      const value = readStorage(key)
+      if (value) {
+        backups.push({ key, value })
+        removeStorage(key)
+      }
+    })
+    return backups
   }
   const removed = readRemovedSeeds()
   if (removed.indexOf(record.id) === -1) {
@@ -124,6 +146,11 @@ function deleteMap(record) {
 
 function restoreMap(record) {
   if (!record) return false
+  if (record.source === 'draft') {
+    const backups = record.backups || []
+    backups.forEach((item) => writeStorage(item.key, item.value))
+    return backups.length > 0
+  }
   if (record.source === 'seed') {
     const removed = readRemovedSeeds().filter((item) => item !== record.id)
     writeStorage(SEED_REMOVED_KEY, removed)

@@ -79,5 +79,5 @@
     <text class="undo-action" bindtap="undoDelete">撤销</text>
   </view>
 
-  <tabbar active="history" />
+  <tabbar id="tabbar" active="history" />
 </view>

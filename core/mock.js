@@ -13,21 +13,24 @@ const recentMaps = [
     title: '考研数学冲刺计划',
     meta: '16 个节点 · 2 小时前',
     badge: '最近编辑',
-    progress: 68
+    progress: 68,
+    branches: ['高等数学', '线性代数', '概率论', '真题训练']
   },
   {
     id: 'intern',
     title: '暑期实习项目复盘',
     meta: '18 个节点 · 昨天',
     badge: '工作',
-    progress: 82
+    progress: 82,
+    branches: ['实习目标', '项目内容', '复盘收获', '下一步计划']
   },
   {
     id: 'contest',
     title: '三创赛路演结构',
     meta: '9 个节点 · 12 月 11 日',
     badge: '竞赛',
-    progress: 45
+    progress: 45,
+    branches: ['项目背景', '核心痛点', '产品方案', '商业模式']
   }
 ]
 

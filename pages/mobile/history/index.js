@@ -1,4 +1,5 @@
 const store = require('../../../core/store')
+const { branchesToSeed, saveOutlineSeed } = require('../../../core/seed')
 
 const FILTERS = [
   { key: 'all', label: '全部' },
@@ -62,6 +63,9 @@ Page({
     const id = e.currentTarget.dataset.id
     const map = this.data.maps.filter((item) => item.id === id)[0]
     if (!map) return
+    if (map.source === 'seed') {
+      saveOutlineSeed(map.title, map.rootText || map.title, branchesToSeed(map.branches), { mobileOnly: true })
+    }
     wx.navigateTo({
       url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(map.title),
       fail: () => wx.showToast({ title: '打开画布失败，请重试', icon: 'none' })
@@ -84,8 +88,11 @@ Page({
   },
 
   doDelete(map) {
-    store.deleteMap(map)
-    this.setData({ lastDeleted: map }, () => this.loadMaps())
+    const backups = store.deleteMap(map)
+    const deleted = Object.assign({}, map, {
+      backups: Array.isArray(backups) ? backups : []
+    })
+    this.setData({ lastDeleted: deleted }, () => this.loadMaps())
     wx.showToast({ title: '已删除', icon: 'none' })
   },
 
