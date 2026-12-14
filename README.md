@@ -20,7 +20,7 @@
 - 流程六步与验收口径：[ai-dev-protocol/01-流程](https://github.com/foweh/ai-dev-protocol/tree/f44777c/01-流程)
 - 代码与注释标准、lint 配置基线：[ai-dev-protocol/02-代码标准](https://github.com/foweh/ai-dev-protocol/tree/f44777c/02-代码标准)
 - 工程模板母版（CI / PR / Issue / code-style 骨架）：[ai-dev-protocol/templates](https://github.com/foweh/ai-dev-protocol/tree/f44777c/templates)
-- 本项目专属记录：[`docs/规划.md`](docs/规划.md)、[`docs/架构说明.md`](docs/架构说明.md)、[`docs/用户调研-2026-11.md`](docs/用户调研-2026-11.md)（v3.0 客户定稿版）、[`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md)、[`docs/问题/`](docs/问题/)
+- 本项目专属记录：[`docs/规划.md`](docs/规划.md)、[`docs/架构说明.md`](docs/架构说明.md)、[`docs/作品集说明.md`](docs/作品集说明.md)、[`docs/用户调研-2026-11.md`](docs/用户调研-2026-11.md)（v3.0 客户定稿版）、[`docs/验收-2026-12-14.md`](docs/验收-2026-12-14.md)、[`docs/问题/`](docs/问题/)
 
 ## CI 状态
 
