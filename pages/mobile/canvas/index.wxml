@@ -14,8 +14,8 @@
         bindconfirm="commitTitle"
       />
       <text wx:else class="title-text">{{title}}</text>
-      <text class="sync">已保存</text>
     </view>
+    <text class="sync">已保存</text>
     <button class="icon-btn" bindtap="share">···</button>
   </view>
 

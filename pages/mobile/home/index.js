@@ -31,20 +31,23 @@ Page({
     const title = prompt || '新建思维导图'
     wx.navigateTo({
       url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(title) +
-        (prompt ? '&prompt=' + encodeURIComponent(prompt) : '')
+        (prompt ? '&prompt=' + encodeURIComponent(prompt) : ''),
+      fail: () => wx.showToast({ title: '打开画布失败，请重试', icon: 'none' })
     })
   },
 
   openCanvas() {
     wx.navigateTo({
-      url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(this.data.recent.title)
+      url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(this.data.recent.title),
+      fail: () => wx.showToast({ title: '打开画布失败，请重试', icon: 'none' })
     })
   },
 
   openTemplate(e) {
     const title = e.currentTarget.dataset.title || '模板导图'
     wx.navigateTo({
-      url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(title)
+      url: '/pages/mobile/canvas/index?title=' + encodeURIComponent(title),
+      fail: () => wx.showToast({ title: '打开画布失败，请重试', icon: 'none' })
     })
   },
 

@@ -55,7 +55,10 @@ Page({
   },
 
   back() {
-    wx.reLaunch({ url: '/pages/mobile/home/index' })
+    wx.reLaunch({
+      url: '/pages/mobile/home/index',
+      fail: () => wx.showToast({ title: '返回失败，请重试', icon: 'none' })
+    })
   },
 
   noop() {},

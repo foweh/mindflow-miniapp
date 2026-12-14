@@ -26,8 +26,11 @@ function createClient(options) {
   let room = config.room || 'MF-8K2Q'
   let retryTimer = null
   let heartbeatTimer = null
+  let retryCount = 0
   let lastRev = 0
-  let snapshotProvider = config.getSnapshot || function () { return null }
+  const snapshotProvider = config.getSnapshot || function () { return null }
+  const RECONNECT_BASE_MS = 3000
+  const RECONNECT_CAP_MS = 15000
 
   function emitStatus(status, detail) {
     if (config.onStatus) config.onStatus(status, detail)
@@ -49,10 +52,22 @@ function createClient(options) {
     send({ type: 'join', room, clientId: config.clientId, name: config.name || '协作者', snapshot })
   }
 
+  function destroyTask() {
+    if (task) {
+      try { task.close({ code: 1000, reason: 'reconnect' }) } catch (err) {}
+    }
+    task = null
+    open = false
+    joined = false
+  }
+
   function scheduleReconnect() {
     if (closed) return
     clearTimeout(retryTimer)
-    retryTimer = setTimeout(() => connect(), 3000)
+    retryCount += 1
+    const base = Math.min(RECONNECT_BASE_MS * Math.pow(2, retryCount - 1), RECONNECT_CAP_MS)
+    const jitter = Math.round(base * 0.2 * (Math.random() * 2 - 1))
+    retryTimer = setTimeout(() => connect(), Math.max(1000, base + jitter))
   }
 
   function connect() {
@@ -62,12 +77,14 @@ function createClient(options) {
       return false
     }
     if (task && open) return true
+    if (task) destroyTask()
     if (typeof wx.connectSocket !== 'function') {
       emitStatus('local', '当前环境不支持 WebSocket')
       return false
     }
 
     closed = false
+    retryCount = 0
     emitStatus('connecting', url)
     try {
       task = wx.connectSocket({ url, timeout: 8000 })
@@ -85,6 +102,7 @@ function createClient(options) {
     task.onOpen(() => {
       open = true
       joined = false
+      retryCount = 0
       join()
       clearInterval(heartbeatTimer)
       heartbeatTimer = setInterval(() => send({ type: 'ping', at: Date.now() }), 20000)
@@ -137,6 +155,7 @@ function createClient(options) {
       open = false
       joined = false
       emitStatus('offline', '协作连接异常')
+      scheduleReconnect()
     })
     return true
   }
@@ -168,6 +187,10 @@ function createClient(options) {
     closed = true
     clearTimeout(retryTimer)
     clearInterval(heartbeatTimer)
+    if (task && open) {
+      // 主动告知服务端离场，人数即刻回落；小程序无 beforeunload，由页面 onUnload 调用 close
+      try { task.send({ data: JSON.stringify({ type: 'leave', room }) }) } catch (err) {}
+    }
     if (task) {
       try { task.close({ code: 1000, reason: 'page closed' }) } catch (err) {}
     }

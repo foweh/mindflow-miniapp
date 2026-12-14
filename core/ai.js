@@ -1,6 +1,11 @@
 const GLM_ENDPOINT = 'https://open.bigmodel.cn/api/paas/v4/chat/completions'
 const GLM_MODEL = 'glm-4.5-flash'
 const KEY_STORAGE = 'mindflow_glm_key'
+const REQUEST_TIMEOUT = 30000
+const MAX_RETRY = 2
+const RETRY_BASE_MS = 1600
+const RETRY_BACKOFF_FACTOR = 3
+const RETRY_BACKOFF_CAP = 8000
 
 function getKey() {
   try {
@@ -65,13 +70,20 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+// 指数退避加 ±20% 抖动：避免多端同时失败后按同一节奏重试打爆接口
+function backoff(attempt) {
+  const base = Math.min(RETRY_BASE_MS * Math.pow(RETRY_BACKOFF_FACTOR, attempt), RETRY_BACKOFF_CAP)
+  const jitter = Math.round(base * 0.2 * (Math.random() * 2 - 1))
+  return Math.max(200, base + jitter)
+}
+
 function request(messages, options, attempt) {
   const retry = Number(attempt || 0)
   return ensureKey().then((key) => new Promise((resolve, reject) => {
     wx.request({
       url: GLM_ENDPOINT,
       method: 'POST',
-      timeout: 30000,
+      timeout: REQUEST_TIMEOUT,
       header: {
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + key
@@ -91,7 +103,11 @@ function request(messages, options, attempt) {
           reject(error)
           return
         }
-        const body = res.data || {}
+        let body = res.data
+        if (typeof body === 'string') {
+          try { body = JSON.parse(body) } catch (err) { body = null }
+        }
+        body = body && typeof body === 'object' ? body : {}
         const content = body.choices && body.choices[0] &&
           body.choices[0].message && body.choices[0].message.content
         if (!content) {
@@ -110,9 +126,8 @@ function request(messages, options, attempt) {
     })
   })).catch((err) => {
     const retryable = err && (err.code === 'NETWORK' || err.statusCode === 429 || err.statusCode >= 500)
-    if (retryable && retry < 2) {
-      const wait = [1600, 4800][retry]
-      return delay(wait).then(() => request(messages, options, retry + 1))
+    if (retryable && retry < MAX_RETRY) {
+      return delay(backoff(retry)).then(() => request(messages, options, retry + 1))
     }
     throw err
   })
@@ -125,8 +140,18 @@ function extractJson(text) {
     .trim()
   const start = cleaned.indexOf('{')
   const end = cleaned.lastIndexOf('}')
-  if (start < 0 || end <= start) throw new Error('GLM_NOT_JSON')
-  return JSON.parse(cleaned.slice(start, end + 1))
+  if (start < 0 || end <= start) {
+    const error = new Error('GLM_NOT_JSON')
+    error.code = 'NOT_JSON'
+    throw error
+  }
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1))
+  } catch (err) {
+    const error = new Error('GLM_PARSE')
+    error.code = 'PARSE'
+    throw error
+  }
 }
 
 function cleanText(value, maxLength) {

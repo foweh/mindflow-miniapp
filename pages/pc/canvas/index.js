@@ -627,7 +627,7 @@ Page({
     })
   },
 
-  selectRoot(e) {
+  selectRoot() {
     if (this.suppressTap()) return
     const now = Date.now()
     const isDouble = this._lastTap.id === 'root' && now - this._lastTap.time < 320
